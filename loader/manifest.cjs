@@ -10,7 +10,7 @@
 //   "main": "main.cjs",                  optional: main-process part, start(ctx)
 //   "renderer": "renderer.js",           optional: page part
 //   "style": "style.css",                optional
-//   "icon": "icon.svg",                  optional
+//   "icon": "icon.svg",                  optional: SVG, PNG, GIF or WebP, animated ones too (512 KiB max)
 //   "diagnostics": "diagnostics.cjs",    optional: diagnose(profileDir) for the doctor script
 //   "files": ["main.cjs", "…"]           every file of the extension but manifest.json
 // }
