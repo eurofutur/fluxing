@@ -17,8 +17,8 @@ Fluxing adds an **Extensions** page to Fluxer's settings. From there you turn ex
 > [!NOTE]
 > Not affiliated with Fluxer. Fluxer allows modified clients on fluxer.com ([help page](https://fluxer.com/help/third-party-clients)). Extensions run with the app's rights: read the code of what you install.
 
-> > [!WARNING] Honesty Statement
-> Generative AI was used in the making of this project, with the Fable 5.1 and Opus 5.5 models. I used it reasonably and reviewed all the changes. I made several passes over the code to make it cleaner and more readable. A wider documentation work is in progress.
+> [!IMPORTANT] 
+> **Honesty statement** : Generative AI was used in the making of this project, with the Fable 5.1 and Opus 5.5 models. I used it reasonably and reviewed all the changes. I made several passes over the code to make it cleaner and more readable. A wider documentation work is in progress.
 
 ## Install
 
@@ -28,9 +28,9 @@ One line (needs `git`):
 curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash
 ```
 
-Then quit Fluxer completely (tray icon › Quit), start it again, and install extensions from *Settings › Extensions*. The same line again updates Fluxing.
+Then restart Fluxer. In settings, click on "Extensions (unoficial)" and start installing extensions. The same line again updates Fluxing.
 
-Uninstall: choose the Fluxer installs (Stable, Canary) to remove Fluxing from; the original app is put back in each. When none keeps it, Fluxing, every extension and their settings go too.
+Uninstall: choose the Fluxer installs (Stable, Canary) to remove Fluxing from. When you remove fluxing, everything goes with it (settings, mods, ...)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- --uninstall
