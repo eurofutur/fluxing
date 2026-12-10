@@ -2,7 +2,7 @@
 	"id": "fluxing",
 	"name": "Fluxing",
 	"description": "Unofficial extension system for the Fluxer desktop app.",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"repo": "eurofutur/fluxing",
 	"shim": "fluxing-shim-v1",
 	"main": "main.cjs",
