@@ -9,8 +9,15 @@
 # same line again to update. Without an argument, Fluxing alone is installed,
 # and the extensions are then installed from Settings › Extensions.
 # Options (--dry-run, --all, a Fluxer directory…) are passed to the install
-# script; see fluxing/scripts/install.sh. Needs git; the install script asks for sudo
-# itself when the shim must be put in place.
+# script; see fluxing/scripts/install.sh.
+#
+#   curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- --uninstall
+#
+# removes Fluxing, every extension and their settings, and puts the original
+# app back (fluxing/scripts/uninstall.sh, from a temporary clone).
+#
+# Needs git. The install and uninstall scripts ask for sudo themselves when the
+# shim must be put in place or removed.
 set -euo pipefail
 
 CATALOG_REPO="${FLUXING_REPO:-eurofutur/fluxing}"
@@ -29,8 +36,10 @@ command -v curl >/dev/null 2>&1 || fail "curl is needed."
 
 targets=()
 options=()
+uninstall=0
 for arg in "$@"; do
 	case "$arg" in
+		--uninstall) uninstall=1 ;;
 		-*) options+=("$arg") ;;
 		*) targets+=("$arg") ;;
 	esac
@@ -82,6 +91,21 @@ run_install() {
 		bash "$dir/scripts/install.sh" "$@"
 	fi
 }
+
+# The uninstaller removes ~/.local/share/fluxing, where the clones are kept: it runs from a temporary clone.
+if [ "$uninstall" -eq 1 ]; then
+	[ "${#targets[@]}" -eq 0 ] || fail "--uninstall takes no extension name (to remove one extension, use Settings › Extensions or its scripts/uninstall.sh)."
+	tmp="$(mktemp -d)"
+	trap 'rm -rf "$tmp"' EXIT
+	printf 'Downloading the Fluxing uninstaller\n' >&2
+	git clone -q --depth 1 "https://github.com/$CATALOG_REPO.git" "$tmp/fluxing"
+	if (exec </dev/tty) 2>/dev/null; then
+		bash "$tmp/fluxing/scripts/uninstall.sh" </dev/tty
+	else
+		bash "$tmp/fluxing/scripts/uninstall.sh"
+	fi
+	exit 0
+fi
 
 if [ "${#targets[@]}" -eq 0 ]; then
 	dir="$(fetch "$CATALOG_REPO")"
