@@ -19,23 +19,21 @@ Fluxing adds an **Extensions** page to Fluxer's settings. From there you turn ex
 
 ## Install
 
-One line, with the name of an extension of the store (here Multiguild):
+One line (needs `git`):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- fluxer-multiguild
+curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash
 ```
 
-It clones the extension (which brings Fluxing with it) into `~/.local/share/fluxing/src/` and runs its install script; the same line again updates it. Several names install several extensions; a repository works too (`bash -s -- owner/name`); no name installs Fluxing alone, and the extensions are then installed from *Settings › Extensions*. Needs `git`.
+Then quit Fluxer completely (tray icon › Quit), start it again, and install extensions from *Settings › Extensions*. The same line again updates Fluxing.
 
-From a clone, the same thing by hand:
+Uninstall (Fluxing, every extension and their settings; the original app is put back):
 
 ```sh
-git clone --recursive https://github.com/eurofutur/fluxer-multiguild.git
-cd fluxer-multiguild
-scripts/install.sh
+curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- --uninstall
 ```
 
-Then quit Fluxer completely (tray icon › Quit) and start it again. Windows: quit Fluxer, then `powershell -ExecutionPolicy Bypass -File scripts\install.ps1` from a clone (experimental, no admin rights; the one-line install is Linux only).
+From a clone: `git clone https://github.com/eurofutur/fluxing.git && fluxing/scripts/install.sh`. Windows: quit Fluxer, then `powershell -ExecutionPolicy Bypass -File scripts\install.ps1` from a clone (experimental, no admin rights).
 
 ## Extensions
 
@@ -44,7 +42,7 @@ Then quit Fluxer completely (tray icon › Quit) and start it again. Windows: qu
 | [Multiguild](https://github.com/eurofutur/fluxer-multiguild) | All your signed-in accounts at once: guilds, direct messages, friends, and which account you are acting as. |
 | [MessageClickAction](https://github.com/eurofutur/fluxer-message-click-action) | Double click, triple click or Shift + click a message to edit, reply, delete, quote, copy, react, pin or open its thread. Each one configurable. |
 
-The Extensions page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) shows up there with an *Install* button, and its id is what the one-line install takes. The catalog ships with Fluxing; *Fetch extensions* on that page gets the current one from GitHub. Add yours in a pull request.
+The Extensions page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) shows up there with an *Install* button. Each extension's README has its own one-line install. The catalog ships with Fluxing; *Fetch extensions* on that page gets the current one from GitHub. Add yours in a pull request.
 
 ## Network use
 
