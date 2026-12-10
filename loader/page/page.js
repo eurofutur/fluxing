@@ -326,8 +326,9 @@ function card(item) {
 
 	head.append(itemPicture(item), title);
 
-	// Only what needs attention gets a pill: an update, an error, an extension to install, a restart.
-	if (['update', 'error', 'available', 'pending'].includes(status.kind)) head.append(el('span', 'fluxing-pill', status.text));
+	// Only what needs attention gets a pill: an update, an error, an extension to install.
+	// Waiting for a restart has none: the button says it.
+	if (['update', 'error', 'available'].includes(status.kind)) head.append(el('span', 'fluxing-pill', status.text));
 
 	const tools = el('div', 'fluxing-card-tools');
 
