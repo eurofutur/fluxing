@@ -33,13 +33,13 @@
 	color: var(--settings-selected-color, var(--text-primary));
 }
 /* While the Extensions page is open, the app's own selected tab looks normal. */
-html[data-fluxing-open] [data-settings-sidebar-item][aria-selected='true']:not(.fluxing-item) {
+html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.fluxing-item) {
 	background: transparent !important;
 	color: var(--text-primary-muted) !important;
 }
 
 /* The page takes the place of the app's tab content. */
-[data-fluxing-open] > :not(.fluxing-panel) {
+[data-fluxing-open]:not(html) > :not(.fluxing-panel) {
 	display: none !important;
 }
 .fluxing-panel {

@@ -11,6 +11,7 @@
 //   "renderer": "renderer.js",           optional: page part
 //   "style": "style.css",                optional
 //   "icon": "icon.svg",                  optional
+//   "diagnostics": "diagnostics.cjs",    optional: diagnose(profileDir) for the doctor script
 //   "files": ["main.cjs", "…"]           every file of the extension but manifest.json
 // }
 
@@ -59,7 +60,7 @@ function validateManifest(value) {
 		if (typeof value.repo !== 'string' || !REPO_PATTERN.test(value.repo)) throw new ManifestError(`bad repo: ${value.repo}`);
 		clean.repo = value.repo;
 	}
-	for (const key of ['main', 'renderer', 'style', 'icon']) {
+	for (const key of ['main', 'renderer', 'style', 'icon', 'diagnostics']) {
 		if (value[key] == null) continue;
 		if (!files.includes(value[key])) throw new ManifestError(`${key} is not in files: ${value[key]}`);
 		clean[key] = value[key];
