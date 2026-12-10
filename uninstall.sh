@@ -56,7 +56,8 @@ if [ -e "$SYSTEM_DIR" ] || [ -e "$HOOK" ] || [ -e "$LEGACY_SYSTEM_DIR" ] || [ -e
 	fi
 fi
 for id in $(find "$FLUXING_DIR/extensions" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null); do
-	rm -f "$CONFIG_HOME"/fluxer*/"${id%.old}.json"
+	id="${id%.old}"
+	rm -f "$CONFIG_HOME"/fluxer*/"${id%.new}.json"
 done
 rm -rf "$FLUXING_DIR" "$STATE_HOME/fluxing" "$STATE_HOME/fluxer-multiguild"
 if [ -L "$LEGACY_PLUGIN_DIR" ]; then rm -f "$LEGACY_PLUGIN_DIR"; else rm -rf "$LEGACY_PLUGIN_DIR"; fi

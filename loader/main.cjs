@@ -74,11 +74,21 @@ function discoverExtensions(root, log) {
 
 const ICON_TYPES = {'.svg': 'image/svg+xml', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp'};
 
-/** An icon (animated ones too: SVG, GIF, WebP) as a data address, for the Extensions page. */
+const iconCache = new Map();
+
+/** An icon (animated ones too: SVG, GIF, WebP) as a data address, for the Extensions page. Read once. */
 function iconData(dir, file) {
 	if (!file) return null;
+	const key = path.join(dir, file);
+	if (iconCache.has(key)) return iconCache.get(key);
+	const data = readIcon(key, file);
+	iconCache.set(key, data);
+	return data;
+}
+
+function readIcon(key, file) {
 	try {
-		const data = fs.readFileSync(path.join(dir, file));
+		const data = fs.readFileSync(key);
 		if (data.length > 512 * 1024) return null;
 		const type = ICON_TYPES[path.extname(file).toLowerCase()] ?? null;
 		return type ? `data:${type};base64,${data.toString('base64')}` : null;
@@ -127,9 +137,11 @@ function start({app, marker}) {
 	const extensionsRoot = path.join(dataDir(), 'extensions');
 	const profile = () => app.getPath('userData');
 	const statePath = () => path.join(profile(), STATE_FILE);
-	const state = {disabled: [], updateCache: {}, ...readJson(statePath(), {})};
-	if (!Array.isArray(state.disabled)) state.disabled = [];
-	if (!state.updateCache || typeof state.updateCache !== 'object') state.updateCache = {};
+	const saved = readJson(statePath(), {});
+	const state = {
+		disabled: Array.isArray(saved?.disabled) ? saved.disabled.filter((id) => typeof id === 'string') : [],
+		updateCache: saved?.updateCache && typeof saved.updateCache === 'object' && !Array.isArray(saved.updateCache) ? saved.updateCache : {},
+	};
 	const saveState = () => {
 		try {
 			writeJson(statePath(), {disabled: state.disabled, updateCache: state.updateCache});
@@ -263,6 +275,8 @@ function start({app, marker}) {
 			id,
 			target: isLoader ? __dirname : path.join(extensionsRoot, id),
 			check: (fresh) => {
+				// A release may not move future updates to another repository.
+				if (fresh.repo && fresh.repo !== known.repo) throw new Error(`the release names another repository (${fresh.repo})`);
 				// A new shim cannot be put in place from here: it needs the installer.
 				if (isLoader && fresh.shim !== marker) {
 					throw new Error('this version needs a new shim: run the Fluxing install script again');
@@ -306,7 +320,7 @@ function start({app, marker}) {
 		if (!Number.isSafeInteger(seq)) return;
 		let reply;
 		try {
-			const fn = ext === loader.id ? loaderHandlers[name] : handlers.get(`${ext}\n${name}`);
+			const fn = ext === loader.id ? (Object.hasOwn(loaderHandlers, name) ? loaderHandlers[name] : undefined) : handlers.get(`${ext}\n${name}`);
 			if (typeof fn !== 'function') throw new Error(`unknown request ${ext}/${name}`);
 			reply = {ok: true, value: (await fn(args, webContents)) ?? null};
 		} catch (error) {
@@ -323,7 +337,8 @@ function start({app, marker}) {
 	app.on('web-contents-created', (_event, webContents) => {
 		webContents.on('dom-ready', () => {
 			if (!webContents.getURL().startsWith(APP_ORIGIN)) return;
-			const boot = {loader: describe().loader, extensions: describe().extensions, skipRisky: riskySkipped()};
+			const {loader: loaderInfo, extensions: extensionInfo} = describe();
+			const boot = {loader: loaderInfo, extensions: extensionInfo, skipRisky: riskySkipped()};
 			webContents.insertCSS(loaderCss).catch(() => {});
 			for (const extension of extensions) if (extension.css) webContents.insertCSS(extension.css).catch(() => {});
 			const scripts = [`((boot) => {${pageSource}\n})(${JSON.stringify(boot)});`];
@@ -349,8 +364,13 @@ function start({app, marker}) {
 				.catch((error) => log(`injection failed: ${error?.message ?? error}`));
 		});
 		webContents.on('console-message', (event, _level, legacyMessage) => {
-			// The page can ask before its injection has finished: the address is enough.
+			// Only the app's own page may ask. The app embeds other sites in
+			// iframes (link previews) and their console messages arrive here too:
+			// anything that does not come from the main frame is ignored.
 			if (!webContents.getURL().startsWith(APP_ORIGIN)) return;
+			const frame = event?.frame;
+			if (frame && (frame !== webContents.mainFrame || !String(frame.url ?? '').startsWith(APP_ORIGIN))) return;
+			if (!frame && typeof event?.message === 'string') return;
 			const message = typeof event?.message === 'string' ? event.message : legacyMessage;
 			if (typeof message !== 'string') return;
 			if (message.startsWith(REQUEST_PREFIX)) answer(webContents, message.slice(REQUEST_PREFIX.length));
@@ -359,6 +379,11 @@ function start({app, marker}) {
 		webContents.on('destroyed', () => pages.delete(webContents));
 	});
 
+	// The previous version kept by an update (<id>.old) is dropped once the new one has started.
+	for (const extension of extensions) {
+		if (extension.enabled && !extension.error) fs.rmSync(`${extension.dir}.old`, {recursive: true, force: true});
+	}
+	fs.rmSync(`${__dirname}.old`, {recursive: true, force: true});
 	setTimeout(() => checkUpdates(false).catch(() => {}), CHECK_DELAY_MS);
 	log(`started in ${app.getName()} ${app.getVersion()}: fluxing ${loader.version}, ${extensions.map((e) => `${e.manifest.id} ${e.manifest.version}${e.enabled ? '' : ' (off)'}`).join(', ') || 'no extension'}`);
 }

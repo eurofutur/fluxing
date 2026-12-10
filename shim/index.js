@@ -16,6 +16,11 @@ const MARKER = 'fluxing-shim-v1';
 const original = ['fluxing', 'fluxer-multiguild']
 	.map((name) => path.join(process.resourcesPath, name, 'app.asar'))
 	.find((file) => fs.existsSync(path.join(file, 'package.json')));
+if (!original) {
+	console.error('[fluxing] the original app.asar is missing from resources/fluxing: reinstall Fluxer');
+	app.exit(1);
+	throw new Error('original app.asar missing');
+}
 const pkg = JSON.parse(fs.readFileSync(path.join(original, 'package.json'), 'utf8'));
 
 app.setAppPath(original);
