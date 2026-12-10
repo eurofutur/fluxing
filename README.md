@@ -12,31 +12,44 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-yellow?style=flat-square" alt="AGPL-3.0"></a>
 </p>
 
-Fluxing adds an **Extensions** page to Fluxer's settings. From there you turn extensions on or off, open their settings, and update them. Extensions are plain JavaScript folders; each one can run code in the app's page and in its main process.
+Fluxing adds an **Extensions** page to Fluxer's settings. From there you can find new extensions and manage them. Extensions are plain JavaScript folders; each one can run code in the app's page and in its main process. **All extensions available in Fluxing are curated**.
 
 > [!NOTE]
-> Not affiliated with Fluxer. Fluxer allows modified clients on fluxer.com ([help page](https://fluxer.com/help/third-party-clients)). Extensions run with the app's rights: read the code of what you install.
+> This project is not affiliated with Fluxer. Fluxer allows modified clients on fluxer.com ([help page](https://fluxer.com/help/third-party-clients)). Extensions run with the app's rights: read the code of what you install.
 
 > [!IMPORTANT] 
 > **Honesty statement** : Generative AI was used in the making of this project, with the Fable 5.1 and Opus 5.5 models. I used it reasonably and reviewed all the changes. I made several passes over the code to make it cleaner and more readable. A wider documentation work is in progress.
 
 ## Install
 
+### Linux
 One line (needs `git`):
-
 ```sh
 curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash
 ```
-
 Then restart Fluxer. In settings, click on "Extensions (unoficial)" and start installing extensions. The same line again updates Fluxing.
 
-Uninstall: choose the Fluxer installs (Stable, Canary) to remove Fluxing from. When you remove fluxing, everything goes with it (settings, mods, ...)
+From a clone: 
+```sh
+git clone https://github.com/eurofutur/fluxing.git && fluxing/scripts/install.sh
+```
 
+### Windows
+Quit Fluxer, clone and run :
+
+```ps
+git clone https://github.com/eurofutur/fluxing.git
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+```
+
+## Uninstall
+Choose the Fluxer installs (Stable, Canary) to remove Fluxing from.
 ```sh
 curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- --uninstall
 ```
+When you remove fluxing, everything goes with it (settings, mods, ...)
 
-From a clone: `git clone https://github.com/eurofutur/fluxing.git && fluxing/scripts/install.sh`. Windows: quit Fluxer, then `powershell -ExecutionPolicy Bypass -File scripts\install.ps1` from a clone (experimental, no admin rights).
+
 
 ## Extensions
 
