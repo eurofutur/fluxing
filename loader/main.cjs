@@ -128,14 +128,7 @@ function start({app, marker}) {
 	const log = createLogger(app.getName());
 	watchForUpdateOnQuit(app, log);
 	const loader = readManifest(__dirname);
-	const catalog = (readJson(path.join(__dirname, 'catalog.json'), []) || []).filter((entry) => {
-		try {
-			validateManifest({...entry, version: '0.0.0', files: []});
-			return true;
-		} catch {
-			return false;
-		}
-	});
+	const bundledCatalog = (readJson(path.join(__dirname, 'catalog.json'), []) || []).map(update.cleanCatalogEntry).filter(Boolean);
 	const extensionsRoot = path.join(dataDir(), 'extensions');
 	const profile = () => app.getPath('userData');
 	const statePath = () => path.join(profile(), STATE_FILE);
@@ -143,10 +136,17 @@ function start({app, marker}) {
 	const state = {
 		disabled: Array.isArray(saved?.disabled) ? saved.disabled.filter((id) => typeof id === 'string') : [],
 		updateCache: saved?.updateCache && typeof saved.updateCache === 'object' && !Array.isArray(saved.updateCache) ? saved.updateCache : {},
+		// The catalog fetched with the "Fetch extensions" button: {fetchedAt, entries}.
+		catalogCache: Array.isArray(saved?.catalogCache?.entries) ? {fetchedAt: Number(saved.catalogCache.fetchedAt) || 0, entries: saved.catalogCache.entries.map(update.cleanCatalogEntry).filter(Boolean)} : null,
+	};
+	// The bundled catalog, with what was fetched on top of it (same id: the fetched entry wins).
+	const catalog = () => {
+		const fetched = state.catalogCache?.entries ?? [];
+		return [...bundledCatalog.filter((entry) => !fetched.some((other) => other.id === entry.id)), ...fetched];
 	};
 	const saveState = () => {
 		try {
-			writeJson(statePath(), {disabled: state.disabled, updateCache: state.updateCache});
+			writeJson(statePath(), {disabled: state.disabled, updateCache: state.updateCache, catalogCache: state.catalogCache});
 		} catch (error) {
 			log(`cannot save ${STATE_FILE}: ${error.message}`);
 		}
@@ -247,7 +247,8 @@ function start({app, marker}) {
 			enabled,
 			error,
 		})),
-		catalog: catalog.filter((entry) => !extensions.some((extension) => extension.manifest.id === entry.id)),
+		catalog: catalog().filter((entry) => !extensions.some((extension) => extension.manifest.id === entry.id)),
+		catalogFetchedAt: state.catalogCache?.fetchedAt ?? null,
 		updates,
 		restartNeeded,
 		paths: {data: dataDir(), logs: logDir(), profile: profile()},
@@ -265,7 +266,7 @@ function start({app, marker}) {
 		return updates;
 	};
 	const install = async (id) => {
-		const known = id === loader.id ? loader : extensions.find((extension) => extension.manifest.id === id)?.manifest ?? catalog.find((entry) => entry.id === id);
+		const known = id === loader.id ? loader : extensions.find((extension) => extension.manifest.id === id)?.manifest ?? catalog().find((entry) => entry.id === id);
 		if (!known?.repo) throw new Error(`no repository for ${id}`);
 		let tag = updates[id]?.tag;
 		if (!tag) tag = (await update.latestRelease(known.repo))?.tag;
@@ -293,6 +294,14 @@ function start({app, marker}) {
 	const loaderHandlers = {
 		state: () => describe(),
 		checkUpdates: ({force} = {}) => checkUpdates(Boolean(force)),
+		fetchCatalog: async () => {
+			if (!loader.repo) throw new Error('no repository for the catalog');
+			const entries = await update.fetchCatalog(loader.repo);
+			state.catalogCache = {fetchedAt: Date.now(), entries};
+			saveState();
+			log(`catalog fetched from ${loader.repo}: ${entries.length} extension(s)`);
+			return describe();
+		},
 		install: ({id} = {}) => install(String(id)),
 		setEnabled: ({id, enabled} = {}) => {
 			state.disabled = state.disabled.filter((key) => key !== id);
