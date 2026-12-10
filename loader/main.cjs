@@ -244,13 +244,16 @@ function start({app, marker}) {
 			description: manifest.description ?? '',
 			repo: manifest.repo ?? null,
 			icon: iconData(dir, manifest.icon),
-			enabled,
+			// What the user chose (the switch), and whether it runs in this start (it changes at the next one).
+			enabled: !state.disabled.includes(manifest.id),
+			running: enabled,
 			error,
 		})),
 		catalog: catalog().filter((entry) => !extensions.some((extension) => extension.manifest.id === entry.id)),
 		catalogFetchedAt: state.catalogCache?.fetchedAt ?? null,
 		updates,
-		restartNeeded,
+		// A switch moved back to how it was at start needs no restart.
+		restartNeeded: restartNeeded || extensions.some((extension) => extension.enabled === state.disabled.includes(extension.manifest.id)),
 		paths: {data: dataDir(), logs: logDir(), profile: profile()},
 	});
 	const updateItems = () => [
@@ -307,7 +310,6 @@ function start({app, marker}) {
 			state.disabled = state.disabled.filter((key) => key !== id);
 			if (!enabled) state.disabled.push(String(id));
 			saveState();
-			restartNeeded = true;
 			return describe();
 		},
 		restart: () => {

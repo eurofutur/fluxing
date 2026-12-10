@@ -351,7 +351,7 @@ function detailView(item) {
 		box.append(element);
 	}
 	const render = panels.get(item.id);
-	if (render && item.enabled !== false && !item.available) {
+	if (render && item.running !== false && !item.available) {
 		const own = el('div', 'fluxing-own');
 		try {
 			render(own, ui);
@@ -359,6 +359,8 @@ function detailView(item) {
 			own.append(ui.note(String(error.message), 'error'));
 		}
 		box.append(own);
+	} else if (item.running === false && item.enabled) {
+		box.append(ui.note(say('Redémarrez Fluxer pour voir ses réglages.', 'Restart Fluxer to see its settings.')));
 	} else if (item.enabled === false) {
 		box.append(ui.note(say('Activez cette extension et redémarrez Fluxer pour voir ses réglages.', 'Turn this extension on and restart Fluxer to see its settings.')));
 	}
