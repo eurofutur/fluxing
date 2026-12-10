@@ -22,7 +22,7 @@ Fluxing adds an **Extensions** page to Fluxer's settings. From there you can fin
 > This project is not affiliated with Fluxer. Fluxer allows modified clients on fluxer.com ([help page](https://fluxer.com/help/third-party-clients)). Extensions run with the app's rights: read the code of what you install.
 
 > [!IMPORTANT] 
-> **Honesty statement** : Generative AI was used in the making of this project, with the Fable 5.1 and Opus 5.5 models. I used it reasonably and reviewed all the changes. I made several passes over the code to make it cleaner and more readable. A wider documentation work is in progress.
+> **Honesty statement** : Generative AI was used in the making of this project, with Fable 5.1 and Opus 5.5 LLMs. I used it reasonably and reviewed all the changes. I made several passes over the code to make it cleaner and more readable. A wider documentation work is in progress.
 
 ## Install
 
