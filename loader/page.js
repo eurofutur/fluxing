@@ -425,7 +425,7 @@ function openPanel() {
 	if (selected) item.dataset.selectedClass = selected;
 	item.classList.add(...(selected ? [selected] : []), 'fluxing-item-selected');
 	item.setAttribute('aria-selected', 'true');
-	document.documentElement.dataset.fluxingOpen = '';
+	document.documentElement.dataset.fluxingPage = '';
 	card.dataset.fluxingOpen = '';
 	const panel = el('div', 'fluxing-panel');
 	const header = el('div', 'fluxing-panel-header');
@@ -446,7 +446,7 @@ function closePanel() {
 	view.open = false;
 	view.panel?.remove();
 	view.panel = null;
-	delete document.documentElement.dataset.fluxingOpen;
+	delete document.documentElement.dataset.fluxingPage;
 	for (const card of document.querySelectorAll('[data-fluxing-open]')) delete card.dataset.fluxingOpen;
 	const item = document.querySelector('.fluxing-item');
 	if (item) {
