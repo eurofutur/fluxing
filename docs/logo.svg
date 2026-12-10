@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 260" role="img" aria-label="Fluxing">
+  <!-- Fluxing: a big blue ocean liner. No background. -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- masts -->
+    <path d="M444 140 L436 86 M78 150 L84 104" stroke="#2b2896" stroke-width="5" fill="none"/>
+    <!-- funnels -->
+    <path d="M168 96 L198 96 L190 40 L160 40 Z" fill="#4641d9"/><path d="M160 40 L190 40 L191.6 51 L161.6 51 Z" fill="#1c1a5e"/><path d="M222 96 L252 96 L244 40 L214 40 Z" fill="#4641d9"/><path d="M214 40 L244 40 L245.6 51 L215.6 51 Z" fill="#1c1a5e"/><path d="M276 96 L306 96 L298 40 L268 40 Z" fill="#4641d9"/><path d="M268 40 L298 40 L299.6 51 L269.6 51 Z" fill="#1c1a5e"/>
+    <!-- upper decks -->
+    <path d="M300 94 L374 91 L364 72 L306 73 Z" fill="#a9a6f7"/>
+    <path d="M126 120 L396 114 L384 90 L140 94 Z" fill="#8c89f2"/>
+    <path d="M150 103 L372 99" stroke="#e4e3ff" stroke-width="6" fill="none"/>
+    <path d="M94 148 L424 140 L412 112 L108 118 Z" fill="#6e6aec"/>
+    <path d="M114 131 L408 125" stroke="#e4e3ff" stroke-width="7" stroke-dasharray="14 8" fill="none"/>
+    <!-- hull -->
+    <path d="M34 148 L486 134 L454 206 Q450 213 441 213 L86 213 Q60 213 49 196 Z" fill="#4641d9"/>
+    <path d="M46 186 L463 182 L454 206 Q450 213 441 213 L86 213 Q60 213 49 196 Z" fill="#26238f"/>
+    <path d="M38 158 L482 145" stroke="#7d7af0" stroke-width="3" fill="none"/>
+    <g fill="#e4e3ff"><circle cx="84" cy="167" r="4.2"/><circle cx="106" cy="167" r="4.2"/><circle cx="128" cy="167" r="4.2"/><circle cx="150" cy="167" r="4.2"/><circle cx="172" cy="167" r="4.2"/><circle cx="194" cy="167" r="4.2"/><circle cx="216" cy="167" r="4.2"/><circle cx="238" cy="167" r="4.2"/><circle cx="260" cy="167" r="4.2"/><circle cx="282" cy="167" r="4.2"/><circle cx="304" cy="167" r="4.2"/><circle cx="326" cy="167" r="4.2"/><circle cx="348" cy="167" r="4.2"/><circle cx="370" cy="167" r="4.2"/><circle cx="392" cy="167" r="4.2"/><circle cx="414" cy="167" r="4.2"/></g>
+  </g>
+  <!-- waves, like the Fluxer mark -->
+  <g fill="none" stroke="#4641d9" stroke-width="7" stroke-linecap="round">
+    <g opacity=".95"><path d="M40 234 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0"/></g>
+    <g opacity=".5"><path d="M60 252 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0 q 10 -12 20 0 t 20 0"/></g>
+  </g>
+</svg>
