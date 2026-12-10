@@ -104,14 +104,12 @@ const ui = {
 		section.append(content);
 		return {element: section, content};
 	},
-	switchRow({label, description, checked, disabled, onChange}) {
-		const row = el('div', 'fluxing-switch-row');
-		const text = el('label', 'fluxing-switch-text');
-		text.append(el('span', 'fluxing-switch-label', label));
-		if (description) text.append(el('span', 'fluxing-switch-description', description));
+	/** A switch alone; `label` is read by screen readers. */
+	toggle({label, checked, disabled, onChange}) {
 		const button = el('button', 'fluxing-switch');
 		button.type = 'button';
 		button.setAttribute('role', 'switch');
+		button.setAttribute('aria-label', label);
 		const set = (value) => {
 			button.setAttribute('aria-checked', String(value));
 			button.dataset.state = value ? 'checked' : 'unchecked';
@@ -119,15 +117,25 @@ const ui = {
 		set(Boolean(checked));
 		button.disabled = Boolean(disabled);
 		button.append(el('span', 'fluxing-switch-thumb'));
-		button.setAttribute('aria-label', label);
-		const toggle = () => {
+		button.toggle = () => {
 			if (button.disabled) return;
 			const value = button.getAttribute('aria-checked') !== 'true';
 			set(value);
 			onChange?.(value);
 		};
-		button.addEventListener('click', toggle);
-		text.addEventListener('click', toggle);
+		button.addEventListener('click', (event) => {
+			event.stopPropagation();
+			button.toggle();
+		});
+		return button;
+	},
+	switchRow({label, description, checked, disabled, onChange}) {
+		const row = el('div', 'fluxing-switch-row');
+		const text = el('label', 'fluxing-switch-text');
+		text.append(el('span', 'fluxing-switch-label', label));
+		if (description) text.append(el('span', 'fluxing-switch-description', description));
+		const button = ui.toggle({label, checked, disabled, onChange});
+		text.addEventListener('click', () => button.toggle());
 		row.append(text, button);
 		return row;
 	},
@@ -175,6 +183,7 @@ const ui = {
 const ICONS = {
 	puzzle:
 		'<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M220.27 158.54a8 8 0 0 0-7.7-.46 20 20 0 1 1 0-36.16A8 8 0 0 0 224 114.69V72a16 16 0 0 0-16-16h-36.67a36 36 0 1 0-71.66 0H64a16 16 0 0 0-16 16v32.66a36 36 0 1 0 0 71.66V208a16 16 0 0 0 16 16h144a16 16 0 0 0 16-16v-42.69a8 8 0 0 0-3.73-6.77ZM208 208H64v-42.69a8 8 0 0 0-11.43-7.23 20 20 0 1 1 0-36.16A8 8 0 0 0 64 114.69V72h46.69a8 8 0 0 0 7.23-11.43 20 20 0 1 1 36.16 0A8 8 0 0 0 161.31 72H208v32.67a36 36 0 1 0 0 71.66Z"/></svg>',
+	gear: '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128 80a48 48 0 1 0 48 48 48.05 48.05 0 0 0-48-48Zm0 80a32 32 0 1 1 32-32 32 32 0 0 1-32 32Zm109.94-52.79a8 8 0 0 0-3.89-5.4l-29.83-17-.12-33.62a8 8 0 0 0-2.83-6.08 111.91 111.91 0 0 0-36.72-20.67 8 8 0 0 0-6.46.59L128 41.85 97.88 25a8 8 0 0 0-6.47-.6 111.92 111.92 0 0 0-36.68 20.75 8 8 0 0 0-2.83 6.07l-.15 33.65-29.83 17a8 8 0 0 0-3.89 5.4 106.47 106.47 0 0 0 0 41.56 8 8 0 0 0 3.89 5.4l29.83 17 .12 33.63a8 8 0 0 0 2.83 6.08 111.91 111.91 0 0 0 36.72 20.67 8 8 0 0 0 6.46-.59L128 214.15 158.12 231a7.91 7.91 0 0 0 3.9 1 8.09 8.09 0 0 0 2.57-.42 112.1 112.1 0 0 0 36.68-20.73 8 8 0 0 0 2.83-6.07l.15-33.65 29.83-17a8 8 0 0 0 3.89-5.4 106.47 106.47 0 0 0-.03-41.52Zm-15 34.91-28.57 16.25a8 8 0 0 0-3 3c-.58 1-1.19 2.06-1.81 3.06a7.94 7.94 0 0 0-1.22 4.21l-.15 32.25a95.89 95.89 0 0 1-25.37 14.3L134 199.13a8 8 0 0 0-3.91-1h-3.83a8.07 8.07 0 0 0-4.1 1l-28.84 16.1A96 96 0 0 1 67.88 201l-.11-32.2a8 8 0 0 0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09 8.09 0 0 0-3-3.06l-28.6-16.29a90.49 90.49 0 0 1 0-28.26l28.52-16.28a8 8 0 0 0 3-3c.58-1 1.19-2.06 1.81-3.06a7.94 7.94 0 0 0 1.22-4.21l.15-32.25a95.89 95.89 0 0 1 25.37-14.3L122 56.87a8 8 0 0 0 4.1 1h3.64a8 8 0 0 0 4.1-1l28.84-16.1A96 96 0 0 1 188.12 55l.11 32.2a8 8 0 0 0 1.22 4.22c.62 1 1.23 2 1.8 3.06a8.09 8.09 0 0 0 3 3.06l28.6 16.29a90.49 90.49 0 0 1 .05 28.29Z"/></svg>',
 	close: '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" aria-hidden="true"><path d="M200 56 56 200M56 56l144 144"/></svg>',
 	back: '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M160 208 80 128l80-80"/></svg>',
 };
@@ -231,38 +240,53 @@ function card(item) {
 	node.dataset.kind = status.kind;
 	node.tabIndex = 0;
 	node.setAttribute('role', 'button');
+	const open = () => {
+		view.detail = item.id;
+		drawPanel();
+	};
 	const head = el('div', 'fluxing-card-head');
 	const picture = item.system ? el('span', 'fluxing-picture fluxing-picture-system') : ui.picture(item.icon, item.name);
 	if (item.system) picture.innerHTML = ICONS.puzzle;
 	const title = el('div', 'fluxing-card-title');
 	title.append(el('span', 'fluxing-card-name', item.name));
 	title.append(el('span', 'fluxing-card-version', item.version ? `v${item.version}` : item.repo));
-	head.append(picture, title, el('span', 'fluxing-pill', status.text));
-	node.append(head, el('p', 'fluxing-card-description', item.description || ''));
-	const foot = el('div', 'fluxing-card-foot');
+	head.append(picture, title);
+	// Only what needs attention gets a pill: an update, an error, an extension to install.
+	if (['update', 'error', 'available'].includes(status.kind)) head.append(el('span', 'fluxing-pill', status.text));
+	const tools = el('div', 'fluxing-card-tools');
+	if (!item.available) {
+		const gear = el('button', 'fluxing-gear');
+		gear.type = 'button';
+		gear.title = say('Réglages', 'Settings');
+		gear.setAttribute('aria-label', `${say('Réglages', 'Settings')}: ${item.name}`);
+		gear.innerHTML = ICONS.gear;
+		gear.addEventListener('click', (event) => {
+			event.stopPropagation();
+			open();
+		});
+		tools.append(gear);
+	}
 	if (!item.system && !item.available) {
-		foot.append(
-			ui.switchRow({
-				label: say('Activée', 'Enabled'),
+		tools.append(
+			ui.toggle({
+				label: say(`Activer ${item.name}`, `Turn ${item.name} on`),
 				checked: item.enabled,
 				disabled: view.busy.has(item.id),
 				onChange: (value) => act(item.id, 'setEnabled', {id: item.id, enabled: value}),
 			}),
 		);
-	} else if (item.available) {
-		foot.append(
-			ui.button(view.busy.get(item.id) === 'install' ? say('Installation…', 'Installing…') : say('Installer', 'Install'), (event) => {
-				event.stopPropagation();
-				act(item.id, 'install', {id: item.id});
-			}, {kind: 'primary', disabled: view.busy.has(item.id)}),
-		);
 	}
-	for (const stop of foot.querySelectorAll('button, label')) stop.addEventListener('click', (event) => event.stopPropagation());
-	node.append(foot);
-	const open = () => {
-		view.detail = item.id;
-		drawPanel();
-	};
+	if (tools.childElementCount > 0) head.append(tools);
+	node.append(head, el('p', 'fluxing-card-description', item.description || ''));
+	if (item.available) {
+		const foot = el('div', 'fluxing-card-foot');
+		const install = ui.button(view.busy.get(item.id) === 'install' ? say('Installation…', 'Installing…') : say('Installer', 'Install'), (event) => {
+			event.stopPropagation();
+			act(item.id, 'install', {id: item.id});
+		}, {kind: 'primary', disabled: view.busy.has(item.id)});
+		foot.append(install);
+		node.append(foot);
+	}
 	node.addEventListener('click', open);
 	node.addEventListener('keydown', (event) => {
 		if (event.target === node && (event.key === 'Enter' || event.key === ' ')) {
