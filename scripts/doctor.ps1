@@ -1,10 +1,11 @@
 # Fluxing diagnostic for Windows.
-#   powershell -ExecutionPolicy Bypass -File doctor.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\doctor.ps1
 # It uses the Fluxer program itself as a script runtime, so nothing else is needed.
 $ErrorActionPreference = 'Stop'
 
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$script = Join-Path $Here 'tools\doctor.cjs'
+$Root = Split-Path -Parent $Here
+$script = Join-Path $Root 'tools\doctor.cjs'
 $dirs = @()
 $exe = $null
 foreach ($name in @('fluxer_desktop', 'fluxer_desktop_canary', 'fluxer_app')) {

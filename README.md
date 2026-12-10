@@ -19,15 +19,23 @@ Fluxing adds an **Extensions** page to Fluxer's settings. From there you turn ex
 
 ## Install
 
-You do not install Fluxing on its own. Install an extension, and it brings Fluxing with it:
+One line, with the name of an extension of the store (here Multiguild):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- fluxer-multiguild
+```
+
+It clones the extension (which brings Fluxing with it) into `~/.local/share/fluxing/src/` and runs its install script; the same line again updates it. Several names install several extensions; a repository works too (`bash -s -- owner/name`); no name installs Fluxing alone, and the extensions are then installed from *Settings › Extensions*. Needs `git`.
+
+From a clone, the same thing by hand:
 
 ```sh
 git clone --recursive https://github.com/eurofutur/fluxer-multiguild.git
 cd fluxer-multiguild
-./install.sh
+scripts/install.sh
 ```
 
-Then quit Fluxer completely (tray icon › Quit) and start it again. Windows: quit Fluxer, then `powershell -ExecutionPolicy Bypass -File install.ps1` (experimental, no admin rights).
+Then quit Fluxer completely (tray icon › Quit) and start it again. Windows: quit Fluxer, then `powershell -ExecutionPolicy Bypass -File scripts\install.ps1` from a clone (experimental, no admin rights; the one-line install is Linux only).
 
 ## Extensions
 
@@ -36,7 +44,7 @@ Then quit Fluxer completely (tray icon › Quit) and start it again. Windows: qu
 | [Multiguild](https://github.com/eurofutur/fluxer-multiguild) | All your signed-in accounts at once: guilds, direct messages, friends, and which account you are acting as. |
 | [MessageClickAction](https://github.com/eurofutur/fluxer-message-click-action) | Double click, triple click or Shift + click a message to edit, reply, delete, quote, copy, react, pin or open its thread. Each one configurable. |
 
-The Extensions page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) shows up there with an *Install* button. Add yours in a pull request.
+The Extensions page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) shows up there with an *Install* button, and its id is what the one-line install takes. Add yours in a pull request.
 
 ## Network use
 
@@ -46,4 +54,5 @@ Two requests to GitHub, nothing else: a release check at most once a day, and a 
 
 - [Making an extension](docs/extensions.md): the manifest, the API (`main.cjs`, `renderer.js`, settings pages), the template, and why not to do it by hand.
 - [How Fluxing works](docs/internals.md): the shim, Fluxer updates, the page/main-process bridge, file locations.
+- Layout: `loader/` (what runs in Fluxer), `shim/`, `scripts/` (install, uninstall, doctor, the one-line `get.sh`), `tools/`, `template/` (a new extension), `test/`.
 - Tests: `node --test test/` (Node ≥ 22.5). No dependency, no build.
