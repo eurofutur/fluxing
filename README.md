@@ -14,15 +14,15 @@
 
 Fluxing adds an **Extensions** page to Fluxer's settings. From there you can find new extensions and manage them. Extensions are plain JavaScript folders; each one can run code in the app's page and in its main process. **All extensions available in Fluxing are curated**.
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="The Extensions page that Fluxing adds to Fluxer's settings" width="800">
+</p>
+
 > [!NOTE]
 > This project is not affiliated with Fluxer. Fluxer allows modified clients on fluxer.com ([help page](https://fluxer.com/help/third-party-clients)). Extensions run with the app's rights: read the code of what you install.
 
 > [!IMPORTANT] 
 > **Honesty statement** : Generative AI was used in the making of this project, with the Fable 5.1 and Opus 5.5 models. I used it reasonably and reviewed all the changes. I made several passes over the code to make it cleaner and more readable. A wider documentation work is in progress.
-
-<p align="center">
-  <img src="docs/screenshot.png" alt="The Extensions page that Fluxing adds to Fluxer's settings" width="800">
-</p>
 
 ## Install
 
