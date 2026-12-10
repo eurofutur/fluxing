@@ -5,8 +5,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const {dataDir, logDir, profileParent} = require('../loader/paths.cjs');
-const {readManifestDir} = require('../loader/manifest.cjs');
+const {dataDir, logDir, profileParent} = require('../loader/common/paths.cjs');
+const {readManifestDir} = require('../loader/common/manifest.cjs');
 
 const MARKER = 'fluxing-shim-v1';
 const OLD_MARKER = 'fluxer-multiguild-shim-v1';

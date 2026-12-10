@@ -237,6 +237,10 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 	background: color-mix(in srgb, var(--brand-primary) 22%, transparent);
 	color: var(--brand-primary-light, var(--text-primary));
 }
+[data-kind='pending'] .fluxing-pill {
+	background: color-mix(in srgb, var(--status-warning, #f0b232) 20%, transparent);
+	color: var(--status-warning, #f0b232);
+}
 [data-kind='error'] .fluxing-pill {
 	background: color-mix(in srgb, var(--status-danger) 18%, transparent);
 	color: var(--status-danger);

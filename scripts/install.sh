@@ -252,7 +252,7 @@ install -d -m 0755 "$FLUXING_DIR" "$FLUXING_DIR/extensions"
 if [ "$update_loader" -eq 1 ]; then
 	rm -rf "$FLUXING_DIR/loader.new"
 	install -d -m 0755 "$FLUXING_DIR/loader.new"
-	for file in manifest.json $loader_files; do install -m 0644 "$ROOT/loader/$file" "$FLUXING_DIR/loader.new/$file"; done
+	for file in manifest.json $loader_files; do install -D -m 0644 "$ROOT/loader/$file" "$FLUXING_DIR/loader.new/$file"; done
 	rm -rf "$FLUXING_DIR/loader.old"
 	if [ -d "$FLUXING_DIR/loader" ]; then mv "$FLUXING_DIR/loader" "$FLUXING_DIR/loader.old"; fi
 	mv "$FLUXING_DIR/loader.new" "$FLUXING_DIR/loader"
@@ -268,7 +268,7 @@ for i in "${!ext_ids[@]}"; do
 	fi
 	rm -rf "$target.new"
 	install -d -m 0755 "$target.new"
-	for file in manifest.json ${ext_files[i]}; do install -m 0644 "${extensions[i]}/$file" "$target.new/$file"; done
+	for file in manifest.json ${ext_files[i]}; do install -D -m 0644 "${extensions[i]}/$file" "$target.new/$file"; done
 	rm -rf "$target.old"
 	if [ -d "$target" ]; then mv "$target" "$target.old"; fi
 	mv "$target.new" "$target"
