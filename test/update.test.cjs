@@ -6,9 +6,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const {compareVersions, validateManifest} = require('../loader/manifest.cjs');
-const {readTar} = require('../loader/tar.cjs');
-const {checkAll, fetchCatalog, installRelease, pickRelease, UpdateError} = require('../loader/update.cjs');
+const {compareVersions, validateManifest} = require('../loader/common/manifest.cjs');
+const {readTar} = require('../loader/update/tar.cjs');
+const {checkAll, fetchCatalog, installRelease, pickRelease, UpdateError} = require('../loader/update/update.cjs');
 
 const MANIFEST = {id: 'demo', name: 'Demo', version: '1.2.0', repo: 'someone/demo', main: 'main.cjs', files: ['main.cjs', 'style.css']};
 
@@ -39,7 +39,10 @@ test('versions compare as numbers', () => {
 
 test('a manifest with an unsafe file name or an unknown main is refused', () => {
 	assert.throws(() => validateManifest({...MANIFEST, files: ['../x']}));
-	assert.throws(() => validateManifest({...MANIFEST, files: ['a/b.js']}));
+	assert.throws(() => validateManifest({...MANIFEST, files: ['a/../b.js']}));
+	assert.throws(() => validateManifest({...MANIFEST, files: ['/etc/b.js']}));
+	assert.throws(() => validateManifest({...MANIFEST, files: ['a/.hidden/b.js']}));
+	assert.deepEqual(validateManifest({...MANIFEST, files: ['main.cjs', 'page/b.js']}).files, ['main.cjs', 'page/b.js']);
 	assert.throws(() => validateManifest({...MANIFEST, main: 'other.cjs'}));
 	assert.throws(() => validateManifest({...MANIFEST, id: 'Bad Id'}));
 	assert.deepEqual(validateManifest(MANIFEST).files, ['main.cjs', 'style.css']);
@@ -124,4 +127,18 @@ test('the fetched catalog keeps only entries that look like a manifest with a re
 	await assert.rejects(fetchCatalog('eurofutur/fluxing', async () => new Response('{}', {status: 200})), UpdateError);
 	await assert.rejects(fetchCatalog('eurofutur/fluxing', async () => new Response('', {status: 500})), UpdateError);
 	await assert.rejects(fetchCatalog('bad repo', fetchImpl), UpdateError);
+});
+
+test('installRelease keeps the subfolders that the manifest lists', async () => {
+	const nested = {...MANIFEST, files: ['main.cjs', 'page/page.js']};
+	const body = archive({
+		'extension/manifest.json': JSON.stringify(nested),
+		'extension/main.cjs': 'module.exports = {};',
+		'extension/page/page.js': 'page',
+		'extension/page/extra.js': 'not listed',
+	});
+	const target = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fluxing-target-')), 'demo');
+	await installRelease({repo: 'someone/demo', tag: 'v1.2.0', folder: 'extension', id: 'demo', target, fetchImpl: async () => new Response(body, {status: 200})});
+	assert.equal(fs.readFileSync(path.join(target, 'page', 'page.js'), 'utf8'), 'page');
+	assert.equal(fs.existsSync(path.join(target, 'page', 'extra.js')), false);
 });

@@ -4,7 +4,7 @@
 //   manifest.cjs compare A B    prints -1, 0 or 1 (version A against version B)
 const fs = require('node:fs');
 const path = require('node:path');
-const {compareVersions, validateManifest} = require('../loader/manifest.cjs');
+const {compareVersions, validateManifest} = require('../loader/common/manifest.cjs');
 
 const [command, a, b] = process.argv.slice(2);
 try {

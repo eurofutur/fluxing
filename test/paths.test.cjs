@@ -3,8 +3,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const {dataDir, logDir, profileParent} = require('../loader/paths.cjs');
-const {validateManifest} = require('../loader/manifest.cjs');
+const {dataDir, logDir, profileParent} = require('../loader/common/paths.cjs');
+const {validateManifest} = require('../loader/common/manifest.cjs');
 
 test('Linux paths follow the XDG variables', () => {
 	const env = {XDG_DATA_HOME: '/d', XDG_STATE_HOME: '/s', XDG_CONFIG_HOME: '/c'};
@@ -30,7 +30,13 @@ test('the shim looks for the loader in the same place', () => {
 test('the loader manifest lists every loader file and names the current shim', () => {
 	const dir = path.join(__dirname, '..', 'loader');
 	const manifest = validateManifest(JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')));
-	const onDisk = fs.readdirSync(dir).filter((name) => name !== 'manifest.json').sort();
+	// Every file, subfolders included, as "page/page.js".
+	const onDisk = fs
+		.readdirSync(dir, {recursive: true, withFileTypes: true})
+		.filter((entry) => entry.isFile())
+		.map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+		.filter((name) => name !== 'manifest.json')
+		.sort();
 	assert.deepStrictEqual([...manifest.files].sort(), onDisk);
 	assert.ok(fs.readFileSync(path.join(__dirname, '..', 'shim', 'index.js'), 'utf8').includes(`'${manifest.shim}'`));
 });

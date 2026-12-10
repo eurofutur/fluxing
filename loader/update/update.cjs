@@ -12,14 +12,17 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
+
 const {readTar} = require('./tar.cjs');
-const {ManifestError, compareVersions, parseVersion, validateManifest, REPO_PATTERN} = require('./manifest.cjs');
+const {ManifestError, compareVersions, parseVersion, validateManifest, REPO_PATTERN} = require('../common/manifest.cjs');
 
 const CHECK_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 15000;
+
 const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024;
 const MAX_CATALOG_BYTES = 256 * 1024;
-const HEADERS = {'User-Agent': 'fluxing', Accept: 'application/vnd.github+json'};
+
+const API_HEADERS = {'User-Agent': 'fluxing', Accept: 'application/vnd.github+json'};
 
 class UpdateError extends Error {}
 
@@ -27,20 +30,32 @@ function checkRepo(repo) {
 	if (typeof repo !== 'string' || !REPO_PATTERN.test(repo)) throw new UpdateError(`bad repository: ${repo}`);
 }
 
+/**
+ * One GET to GitHub: no redirect, a time limit, an error for any answer but
+ * success (and 404, when `allow404` says the caller handles it).
+ */
+async function githubGet(url, fetchImpl, {headers = {'User-Agent': 'fluxing'}, timeout = TIMEOUT_MS, allow404 = false} = {}) {
+	const response = await fetchImpl(url, {headers, redirect: 'error', signal: AbortSignal.timeout(timeout)});
+
+	if (allow404 && response.status === 404) return response;
+	if (!response.ok) throw new UpdateError(`GitHub answered ${response.status}`);
+
+	return response;
+}
+
 /** The latest release of a repository: {tag, version, url}, or null when it has none. */
 async function latestRelease(repo, fetchImpl = fetch) {
 	checkRepo(repo);
-	const response = await fetchImpl(`https://api.github.com/repos/${repo}/releases/latest`, {
-		headers: HEADERS,
-		redirect: 'error',
-		signal: AbortSignal.timeout(TIMEOUT_MS),
-	});
+
+	const response = await githubGet(`https://api.github.com/repos/${repo}/releases/latest`, fetchImpl, {headers: API_HEADERS, allow404: true});
 	if (response.status === 404) return null;
-	if (!response.ok) throw new UpdateError(`GitHub answered ${response.status}`);
+
 	const body = await response.json();
 	const tag = typeof body?.tag_name === 'string' ? body.tag_name : null;
 	if (!tag || !parseVersion(tag)) return null;
+
 	const url = typeof body.html_url === 'string' && body.html_url.startsWith(`https://github.com/${repo}/`) ? body.html_url : `https://github.com/${repo}/releases`;
+
 	return {tag, version: tag.replace(/^v/, ''), url};
 }
 
@@ -58,20 +73,19 @@ function cleanCatalogEntry(entry) {
 /** The current catalog of the Fluxing repository (its main branch), so that new extensions show up before the next Fluxing release. */
 async function fetchCatalog(repo, fetchImpl = fetch) {
 	checkRepo(repo);
-	const response = await fetchImpl(`https://raw.githubusercontent.com/${repo}/main/loader/catalog.json`, {
-		headers: {'User-Agent': 'fluxing'},
-		redirect: 'error',
-		signal: AbortSignal.timeout(TIMEOUT_MS),
-	});
-	if (!response.ok) throw new UpdateError(`GitHub answered ${response.status}`);
+
+	const response = await githubGet(`https://raw.githubusercontent.com/${repo}/main/loader/catalog.json`, fetchImpl);
+
 	const text = await response.text();
 	if (text.length > MAX_CATALOG_BYTES) throw new UpdateError('the catalog is too large');
+
 	let entries;
 	try {
 		entries = JSON.parse(text);
 	} catch {
 		throw new UpdateError('the catalog is not JSON');
 	}
+
 	if (!Array.isArray(entries)) throw new UpdateError('the catalog is not a list');
 	return entries.map(cleanCatalogEntry).filter(Boolean);
 }
@@ -85,6 +99,7 @@ async function checkAll(items, {cache = {}, now = Date.now(), force = false, fet
 	const results = {};
 	for (const item of items) {
 		if (!item.repo) continue;
+
 		let entry = cache[item.repo];
 		if (force || !entry || !(now - entry.checkedAt < CHECK_MAX_AGE_MS)) {
 			try {
@@ -94,14 +109,18 @@ async function checkAll(items, {cache = {}, now = Date.now(), force = false, fet
 				continue;
 			}
 		}
+
 		const release = entry.release;
 		if (!release) continue;
+
 		let newer = false;
 		try {
 			newer = compareVersions(release.version, item.version) > 0;
 		} catch {}
+
 		results[item.id] = {latest: release.version, tag: release.tag, url: release.url, newer};
 	}
+
 	return results;
 }
 
@@ -109,14 +128,12 @@ async function checkAll(items, {cache = {}, now = Date.now(), force = false, fet
 async function downloadRelease(repo, tag, fetchImpl = fetch) {
 	checkRepo(repo);
 	if (!parseVersion(tag)) throw new UpdateError(`bad tag: ${tag}`);
-	const response = await fetchImpl(`https://codeload.github.com/${repo}/tar.gz/refs/tags/${encodeURIComponent(tag)}`, {
-		headers: {'User-Agent': 'fluxing'},
-		redirect: 'error',
-		signal: AbortSignal.timeout(TIMEOUT_MS * 4),
-	});
-	if (!response.ok) throw new UpdateError(`GitHub answered ${response.status}`);
+
+	const response = await githubGet(`https://codeload.github.com/${repo}/tar.gz/refs/tags/${encodeURIComponent(tag)}`, fetchImpl, {timeout: TIMEOUT_MS * 4});
+
 	const packed = Buffer.from(await response.arrayBuffer());
 	if (packed.length > MAX_ARCHIVE_BYTES) throw new UpdateError('the archive is too large');
+
 	return readTar(zlib.gunzipSync(packed, {maxOutputLength: MAX_ARCHIVE_BYTES * 4}));
 }
 
@@ -130,23 +147,28 @@ function pickRelease(entries, folder, {id, version}) {
 		if (entry.type !== 'file') continue;
 		// GitHub puts everything in one top directory, "<name>-<tag>/".
 		const parts = entry.name.split('/');
-		if (parts.length !== 3 || parts[1] !== folder) continue;
-		files.set(parts[2], entry.data);
+		if (parts.length < 3 || parts[1] !== folder) continue;
+		files.set(parts.slice(2).join('/'), entry.data);
 	}
+
 	if (!files.has('manifest.json')) throw new UpdateError(`no ${folder}/manifest.json in the release`);
+
 	let manifest;
 	try {
 		manifest = validateManifest(JSON.parse(files.get('manifest.json').toString('utf8')));
 	} catch (error) {
 		throw new UpdateError(`bad manifest in the release: ${error.message}`);
 	}
+
 	if (manifest.id !== id) throw new UpdateError(`the release is for ${manifest.id}, not ${id}`);
 	if (version && manifest.version !== version) throw new UpdateError(`the release says ${manifest.version}, its tag ${version}`);
+
 	const out = new Map([['manifest.json', files.get('manifest.json')]]);
 	for (const name of manifest.files) {
 		if (!files.has(name)) throw new UpdateError(`the release lacks ${name}`);
 		out.set(name, files.get(name));
 	}
+
 	return {manifest, files: out};
 }
 
@@ -159,7 +181,13 @@ function replaceDirectory(target, files) {
 	const old = `${target}.old`;
 	fs.rmSync(fresh, {recursive: true, force: true});
 	fs.mkdirSync(fresh, {recursive: true, mode: 0o755});
-	for (const [name, data] of files) fs.writeFileSync(path.join(fresh, name), data, {mode: 0o644});
+
+	for (const [name, data] of files) {
+		const file = path.join(fresh, name);
+		fs.mkdirSync(path.dirname(file), {recursive: true, mode: 0o755});
+		fs.writeFileSync(file, data, {mode: 0o644});
+	}
+
 	fs.rmSync(old, {recursive: true, force: true});
 	if (fs.existsSync(target)) fs.renameSync(target, old);
 	try {
@@ -173,8 +201,10 @@ function replaceDirectory(target, files) {
 /** Downloads, checks and installs one release. Returns the new manifest. */
 async function installRelease({repo, tag, folder, id, target, check, fetchImpl = fetch}) {
 	const entries = await downloadRelease(repo, tag, fetchImpl);
+
 	const picked = pickRelease(entries, folder, {id, version: tag.replace(/^v/, '')});
 	if (check) check(picked.manifest);
+
 	replaceDirectory(target, picked.files);
 	return picked.manifest;
 }

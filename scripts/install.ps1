@@ -32,13 +32,13 @@ function Test-Shim([string]$File) {
 	return $false
 }
 
-# Reads and checks a manifest.json (same rules as loader\manifest.cjs, in short).
+# Reads and checks a manifest.json (same rules as loader\common\manifest.cjs, in short).
 function Read-Manifest([string]$Dir) {
 	$m = Get-Content -LiteralPath (Join-Path $Dir 'manifest.json') -Raw | ConvertFrom-Json
 	if ($m.id -notmatch '^[a-z0-9][a-z0-9-]{0,63}$') { throw "bad id in $Dir" }
 	if ($m.version -notmatch '^\d{1,6}\.\d{1,6}\.\d{1,6}$') { throw "bad version in $Dir" }
 	foreach ($file in $m.files) {
-		if ($file -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$' -or $file -eq 'manifest.json') { throw "bad file name in $Dir : $file" }
+		if ($file -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}(/[A-Za-z0-9][A-Za-z0-9._-]{0,127}){0,3}$' -or $file -eq 'manifest.json') { throw "bad file name in $Dir : $file" }
 		if (-not (Test-Path -LiteralPath (Join-Path $Dir $file) -PathType Leaf)) { throw "$file is missing in $Dir" }
 	}
 	return $m
@@ -51,7 +51,9 @@ function Install-Folder([string]$Source, $Manifest, [string]$Target) {
 	if (Test-Path -LiteralPath $fresh) { Remove-Item -LiteralPath $fresh -Recurse -Force }
 	New-Item -ItemType Directory -Force -Path $fresh | Out-Null
 	foreach ($file in @('manifest.json') + @($Manifest.files)) {
-		Copy-Item -LiteralPath (Join-Path $Source $file) -Destination (Join-Path $fresh $file) -Force
+		$destination = Join-Path $fresh $file
+		New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
+		Copy-Item -LiteralPath (Join-Path $Source $file) -Destination $destination -Force
 	}
 	if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force }
 	if (Test-Path -LiteralPath $Target) { Move-Item -LiteralPath $Target -Destination $old }

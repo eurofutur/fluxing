@@ -52,5 +52,5 @@ Three requests to GitHub, nothing else: a release check at most once a day, a do
 
 - [Making an extension](docs/extensions.md): the manifest, the API (`main.cjs`, `renderer.js`, settings pages), the template, and why not to do it by hand.
 - [How Fluxing works](docs/internals.md): the shim, Fluxer updates, the page/main-process bridge, file locations.
-- Layout: `loader/` (what runs in Fluxer), `shim/`, `scripts/` (install, uninstall, doctor, the one-line `get.sh`), `tools/`, `template/` (a new extension), `test/`.
+- Layout: `loader/` (what runs in Fluxer: `main.cjs` at its root, `page/` for the Extensions page, `update/` for GitHub updates, `common/` for manifests and paths), `shim/`, `scripts/` (install, uninstall, doctor, the one-line `get.sh`), `tools/`, `template/` (a new extension), `test/`.
 - Tests: `node --test test/` (Node ≥ 22.5). No dependency, no build.
