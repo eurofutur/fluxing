@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.svg" alt="Fluxing: a big blue ocean liner" width="360">
+</p>
+
 <h1 align="center">Fluxing</h1>
 
 <p align="center">
