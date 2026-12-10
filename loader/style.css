@@ -1,0 +1,411 @@
+/* Fluxing: the Extensions page in the app settings. Same look as the app's own
+ * settings (sizes and colours taken from the app's SettingsSection and
+ * FormSwitch styles), with the app's colour variables. */
+
+/* The "Unofficial" tag, in the sidebar and in the page title. */
+.fluxing-tag {
+	flex: none;
+	padding: 0.0625rem 0.375rem;
+	border-radius: 0.25rem;
+	background: color-mix(in srgb, var(--status-warning, #f0b232) 18%, transparent);
+	color: var(--status-warning, #f0b232);
+	font-size: 0.625rem;
+	font-weight: 700;
+	line-height: 1rem;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+.fluxing-item .fluxing-tag {
+	margin-inline-start: 0.25rem;
+}
+.fluxing-item.fluxing-has-update::after {
+	content: '';
+	flex: none;
+	width: 0.5rem;
+	height: 0.5rem;
+	margin-inline-start: 0.375rem;
+	border-radius: 50%;
+	background: var(--status-danger, #e5484d);
+}
+.fluxing-item-selected {
+	background: var(--settings-sidebar-selected-background, var(--background-modifier-selected));
+	color: var(--settings-selected-color, var(--text-primary));
+}
+/* While the Extensions page is open, the app's own selected tab looks normal. */
+html[data-fluxing-open] [data-settings-sidebar-item][aria-selected='true']:not(.fluxing-item) {
+	background: transparent !important;
+	color: var(--text-primary-muted) !important;
+}
+
+/* The page takes the place of the app's tab content. */
+[data-fluxing-open] > :not(.fluxing-panel) {
+	display: none !important;
+}
+.fluxing-panel {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+	height: 100%;
+	color: var(--text-primary);
+}
+.fluxing-panel-header {
+	flex: none;
+	padding: 1.5rem 2.5rem 1rem;
+}
+.fluxing-panel-header h1 {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	margin: 0;
+}
+.fluxing-panel-title {
+	font-size: 1.25rem;
+	font-weight: 700;
+}
+.fluxing-panel-scroll {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0 2.5rem 2.5rem;
+}
+.fluxing-panel-body {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+	max-width: 46rem;
+}
+
+/* Grid of extensions. */
+.fluxing-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+	gap: 0.75rem;
+}
+.fluxing-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+	padding: 0.875rem;
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: 0.75rem;
+	background: var(--background-secondary);
+	cursor: pointer;
+	outline: none;
+}
+.fluxing-card:hover,
+.fluxing-card:focus-visible {
+	border-color: color-mix(in srgb, var(--brand-primary) 55%, var(--background-modifier-accent));
+}
+.fluxing-card-head,
+.fluxing-detail-head {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-width: 0;
+}
+.fluxing-card-title {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.fluxing-card-name,
+.fluxing-detail-name {
+	overflow: hidden;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.fluxing-detail-name {
+	font-size: 1.125rem;
+}
+.fluxing-card-version {
+	color: var(--text-tertiary);
+	font-size: 0.75rem;
+}
+.fluxing-card-description {
+	flex: 1 1 auto;
+	margin: 0;
+	color: var(--text-primary-muted);
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+}
+.fluxing-card-foot:empty {
+	display: none;
+}
+.fluxing-card-foot .fluxing-switch-row {
+	min-height: 0;
+	padding: 0;
+}
+.fluxing-picture {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	overflow: hidden;
+	border-radius: 0.625rem;
+	background: var(--background-tertiary);
+	font-size: 1rem;
+	font-weight: 700;
+}
+.fluxing-picture img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.fluxing-picture-system {
+	background: var(--brand-primary);
+	color: #fff;
+}
+.fluxing-picture-system svg {
+	width: 1.375rem;
+	height: 1.375rem;
+}
+.fluxing-pill {
+	flex: none;
+	padding: 0.125rem 0.5rem;
+	border-radius: 999px;
+	background: var(--background-modifier-accent);
+	color: var(--text-primary-muted);
+	font-size: 0.6875rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+[data-kind='on'] > .fluxing-card-head .fluxing-pill,
+[data-kind='on'] > .fluxing-pill,
+.fluxing-detail-head[data-kind='on'] .fluxing-pill {
+	background: color-mix(in srgb, var(--status-online, #23a55a) 18%, transparent);
+	color: var(--status-online, #23a55a);
+}
+[data-kind='update'] .fluxing-pill {
+	background: color-mix(in srgb, var(--brand-primary) 22%, transparent);
+	color: var(--brand-primary-light, var(--text-primary));
+}
+[data-kind='error'] .fluxing-pill {
+	background: color-mix(in srgb, var(--status-danger) 18%, transparent);
+	color: var(--status-danger);
+}
+
+/* Detail page of one extension. */
+.fluxing-detail,
+.fluxing-own {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+}
+.fluxing-back {
+	all: unset;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	align-self: flex-start;
+	color: var(--text-primary-muted);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	cursor: pointer;
+}
+.fluxing-back:hover {
+	color: var(--text-primary);
+}
+.fluxing-back svg {
+	width: 1rem;
+	height: 1rem;
+}
+.fluxing-detail-head .fluxing-picture {
+	width: 3.5rem;
+	height: 3.5rem;
+	border-radius: 0.875rem;
+}
+
+/* Sections, like the app's SettingsSection. */
+.fluxing-section {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding-top: 1.5rem;
+	border-top: 0.0625rem solid var(--settings-border-color, var(--background-modifier-accent));
+}
+.fluxing-section-title {
+	margin: 0;
+	color: var(--text-primary);
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 1.3;
+}
+.fluxing-section-description {
+	margin: -0.5rem 0 0;
+	color: var(--text-primary-muted);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+.fluxing-section-content {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+/* Switches, like the app's FormSwitch. */
+.fluxing-switch-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	min-height: 2.75rem;
+	padding: 0.25rem 0;
+}
+.fluxing-switch-text {
+	display: flex;
+	flex: 1 1 0%;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.25rem;
+	min-width: 0;
+	cursor: pointer;
+}
+.fluxing-switch-label {
+	max-width: 100%;
+	color: var(--text-primary);
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.25rem;
+}
+.fluxing-switch-description {
+	padding-inline-end: 1rem;
+	color: var(--text-primary-muted);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+.fluxing-switch {
+	all: unset;
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	width: 2.75rem;
+	height: 1.5rem;
+	border-radius: 999px;
+	background-color: rgb(107, 114, 128);
+	box-shadow:
+		inset 0 0.125rem 0.25rem 0 #00000026,
+		0 0.0625rem 0 0 #ffffff1a;
+	cursor: pointer;
+	transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.fluxing-switch[data-state='checked'] {
+	background-color: var(--brand-primary);
+}
+.fluxing-switch:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+.fluxing-switch:focus-visible {
+	outline: 2px solid var(--brand-primary);
+	outline-offset: 2px;
+}
+.fluxing-switch-thumb {
+	width: 1.25rem;
+	height: 1.25rem;
+	border-radius: 999px;
+	background-color: #fff;
+	box-shadow:
+		0 0.0625rem 0 rgba(0, 0, 0, 0.15),
+		0 0.125rem 0.25rem -0.0625rem rgba(0, 0, 0, 0.2);
+	transform: translateX(0.125rem);
+	transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.fluxing-switch[data-state='checked'] .fluxing-switch-thumb {
+	background-color: var(--brand-primary-fill, #fff);
+	transform: translateX(1.375rem);
+}
+
+/* Buttons. */
+.fluxing-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+.fluxing-button {
+	all: unset;
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.25rem;
+	padding: 0 1rem;
+	border-radius: 0.5rem;
+	background: var(--background-modifier-accent);
+	color: var(--text-primary);
+	font-size: 0.875rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+.fluxing-button:hover:not(:disabled) {
+	background: var(--background-modifier-hover);
+}
+.fluxing-button-primary {
+	background: var(--brand-primary);
+	color: var(--text-on-brand-primary, #fff);
+}
+.fluxing-button-primary:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--brand-primary) 85%, #000);
+}
+.fluxing-button:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+.fluxing-button:focus-visible {
+	outline: 2px solid var(--brand-primary);
+	outline-offset: 2px;
+}
+
+/* Lines "name: value", notes, restart bar. */
+.fluxing-row {
+	display: flex;
+	justify-content: space-between;
+	gap: 1rem;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+.fluxing-row-name {
+	color: var(--text-primary-muted);
+}
+.fluxing-row-value {
+	overflow-wrap: anywhere;
+	text-align: end;
+	user-select: text;
+}
+.fluxing-row-value[data-status='ok'] {
+	color: var(--status-online, #23a55a);
+}
+.fluxing-row-value[data-status='update'] {
+	color: var(--brand-primary-light, var(--brand-primary));
+	font-weight: 600;
+}
+.fluxing-row-value[data-status='error'] {
+	color: var(--status-danger);
+}
+.fluxing-note {
+	margin: 0;
+	color: var(--text-tertiary);
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+}
+.fluxing-note[data-kind='error'] {
+	color: var(--status-danger);
+}
+.fluxing-restart {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.75rem 1rem;
+	border-radius: 0.625rem;
+	background: color-mix(in srgb, var(--brand-primary) 16%, var(--background-secondary));
+	font-size: 0.875rem;
+	font-weight: 500;
+}

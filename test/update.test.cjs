@@ -1,0 +1,104 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {test} = require('node:test');
+const {execFileSync} = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const {compareVersions, validateManifest} = require('../loader/manifest.cjs');
+const {readTar} = require('../loader/tar.cjs');
+const {checkAll, installRelease, pickRelease, UpdateError} = require('../loader/update.cjs');
+
+const MANIFEST = {id: 'demo', name: 'Demo', version: '1.2.0', repo: 'someone/demo', main: 'main.cjs', files: ['main.cjs', 'style.css']};
+
+/** A .tar.gz laid out like the archives GitHub makes for a tag. */
+function archive(files) {
+	const base = fs.mkdtempSync(path.join(os.tmpdir(), 'fluxing-tar-'));
+	const top = path.join(base, 'demo-1.2.0');
+	for (const [name, body] of Object.entries(files)) {
+		fs.mkdirSync(path.dirname(path.join(top, name)), {recursive: true});
+		fs.writeFileSync(path.join(top, name), body);
+	}
+	return execFileSync('tar', ['-czf', '-', '-C', base, 'demo-1.2.0']);
+}
+
+const good = {
+	'extension/manifest.json': JSON.stringify(MANIFEST),
+	'extension/main.cjs': 'module.exports = {};',
+	'extension/style.css': 'a {}',
+	'extension/extra.js': 'not listed',
+	'README.md': 'readme',
+};
+
+test('versions compare as numbers', () => {
+	assert.ok(compareVersions('1.10.0', '1.9.3') > 0);
+	assert.equal(compareVersions('v1.0.0', '1.0.0'), 0);
+	assert.ok(compareVersions('0.9.9', '1.0.0') < 0);
+});
+
+test('a manifest with an unsafe file name or an unknown main is refused', () => {
+	assert.throws(() => validateManifest({...MANIFEST, files: ['../x']}));
+	assert.throws(() => validateManifest({...MANIFEST, files: ['a/b.js']}));
+	assert.throws(() => validateManifest({...MANIFEST, main: 'other.cjs'}));
+	assert.throws(() => validateManifest({...MANIFEST, id: 'Bad Id'}));
+	assert.deepEqual(validateManifest(MANIFEST).files, ['main.cjs', 'style.css']);
+});
+
+test('readTar reads a GitHub-like archive', () => {
+	const entries = readTar(zlib.gunzipSync(archive(good)));
+	const names = entries.filter((e) => e.type === 'file').map((e) => e.name).sort();
+	assert.ok(names.includes('demo-1.2.0/extension/main.cjs'));
+	assert.equal(entries.find((e) => e.name === 'demo-1.2.0/extension/style.css').data.toString(), 'a {}');
+});
+
+test('pickRelease keeps the manifest and its listed files only, and checks id and version', () => {
+	const entries = readTar(zlib.gunzipSync(archive(good)));
+	const picked = pickRelease(entries, 'extension', {id: 'demo', version: '1.2.0'});
+	assert.deepEqual([...picked.files.keys()].sort(), ['main.cjs', 'manifest.json', 'style.css']);
+	assert.throws(() => pickRelease(entries, 'extension', {id: 'other', version: '1.2.0'}), UpdateError);
+	assert.throws(() => pickRelease(entries, 'extension', {id: 'demo', version: '1.3.0'}), UpdateError);
+	const {['extension/style.css']: _, ...withoutStyle} = good;
+	const missing = readTar(zlib.gunzipSync(archive(withoutStyle)));
+	assert.throws(() => pickRelease(missing, 'extension', {id: 'demo', version: '1.2.0'}), /lacks style\.css/);
+});
+
+test('installRelease swaps the directory and keeps the previous version', async () => {
+	const target = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fluxing-target-')), 'demo');
+	fs.mkdirSync(target);
+	fs.writeFileSync(path.join(target, 'main.cjs'), 'old');
+	const body = archive(good);
+	const urls = [];
+	const fetchImpl = async (url) => {
+		urls.push(url);
+		return new Response(body, {status: 200});
+	};
+	const manifest = await installRelease({repo: 'someone/demo', tag: 'v1.2.0', folder: 'extension', id: 'demo', target, fetchImpl});
+	assert.equal(manifest.version, '1.2.0');
+	assert.deepEqual(urls, ['https://codeload.github.com/someone/demo/tar.gz/refs/tags/v1.2.0']);
+	assert.equal(fs.readFileSync(path.join(target, 'main.cjs'), 'utf8'), 'module.exports = {};');
+	assert.equal(fs.existsSync(path.join(target, 'extra.js')), false);
+	assert.equal(fs.readFileSync(path.join(`${target}.old`, 'main.cjs'), 'utf8'), 'old');
+});
+
+test('checkAll asks GitHub once a day per repository and says when a release is newer', async () => {
+	let calls = 0;
+	const fetchImpl = async (url) => {
+		calls += 1;
+		assert.equal(url, 'https://api.github.com/repos/someone/demo/releases/latest');
+		return Response.json({tag_name: 'v1.3.0', html_url: 'https://github.com/someone/demo/releases/tag/v1.3.0'});
+	};
+	const cache = {};
+	const items = [{id: 'demo', repo: 'someone/demo', version: '1.2.0'}, {id: 'local', version: '1.0.0'}];
+	const first = await checkAll(items, {cache, now: 1000, fetchImpl});
+	assert.deepEqual(first.demo, {latest: '1.3.0', tag: 'v1.3.0', url: 'https://github.com/someone/demo/releases/tag/v1.3.0', newer: true});
+	assert.equal(first.local, undefined);
+	await checkAll(items, {cache, now: 2000, fetchImpl});
+	assert.equal(calls, 1);
+	await checkAll(items, {cache, now: 2000, force: true, fetchImpl});
+	assert.equal(calls, 2);
+	const offline = await checkAll(items, {cache: {}, fetchImpl: async () => {
+		throw new Error('offline');
+	}});
+	assert.deepEqual(offline, {});
+});
