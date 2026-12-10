@@ -19,19 +19,25 @@ Fluxing adds an **Extensions** page to Fluxer's settings. From there you turn ex
 
 ## Install
 
-One line, with the name of an extension of the store (here Multiguild):
+Fluxing alone, in one line (needs `git`). Then install the extensions from *Settings › Extensions* in Fluxer:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- fluxer-multiguild
+curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash
 ```
 
-It clones the extension (which brings Fluxing with it) into `~/.local/share/fluxing/src/` and runs its install script; the same line again updates it. Several names install several extensions; a repository works too (`bash -s -- owner/name`); no name installs Fluxing alone, and the extensions are then installed from *Settings › Extensions*. Needs `git`.
-
-From a clone, the same thing by hand:
+Or Fluxing with extensions, named after the command (their ids are in the table below):
 
 ```sh
-git clone --recursive https://github.com/eurofutur/fluxer-multiguild.git
-cd fluxer-multiguild
+curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- fluxer-message-click-action
+```
+
+The same line again updates. A repository works too (`bash -s -- owner/name`). Everything is cloned into `~/.local/share/fluxing/src/`.
+
+From a clone:
+
+```sh
+git clone https://github.com/eurofutur/fluxing.git
+cd fluxing
 scripts/install.sh
 ```
 
@@ -39,10 +45,10 @@ Then quit Fluxer completely (tray icon › Quit) and start it again. Windows: qu
 
 ## Extensions
 
-| | |
-| --- | --- |
-| [Multiguild](https://github.com/eurofutur/fluxer-multiguild) | All your signed-in accounts at once: guilds, direct messages, friends, and which account you are acting as. |
-| [MessageClickAction](https://github.com/eurofutur/fluxer-message-click-action) | Double click, triple click or Shift + click a message to edit, reply, delete, quote, copy, react, pin or open its thread. Each one configurable. |
+| Extension | Id | |
+| --- | --- | --- |
+| [Multiguild](https://github.com/eurofutur/fluxer-multiguild) | `fluxer-multiguild` | All your signed-in accounts at once: guilds, direct messages, friends, and which account you are acting as. |
+| [MessageClickAction](https://github.com/eurofutur/fluxer-message-click-action) | `fluxer-message-click-action` | Double click, triple click or Shift + click a message to edit, reply, delete, quote, copy, react, pin or open its thread. Each one configurable. |
 
 The Extensions page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) shows up there with an *Install* button, and its id is what the one-line install takes. The catalog ships with Fluxing; *Fetch extensions* on that page gets the current one from GitHub. Add yours in a pull request.
 
