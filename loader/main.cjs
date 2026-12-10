@@ -262,7 +262,7 @@ function start({app, marker}) {
 			target: isLoader ? __dirname : path.join(extensionsRoot, id),
 			check: (fresh) => {
 				// A new shim cannot be put in place from here: it needs the installer.
-				if (isLoader && fresh.shim && fresh.shim !== marker) {
+				if (isLoader && fresh.shim !== marker) {
 					throw new Error('this version needs a new shim: run the Fluxing install script again');
 				}
 			},

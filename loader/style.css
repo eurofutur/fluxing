@@ -51,8 +51,33 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 	color: var(--text-primary);
 }
 .fluxing-panel-header {
+	display: flex;
 	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
 	padding: 1.5rem 2.5rem 1rem;
+}
+.fluxing-close {
+	all: unset;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	border-radius: 0.5rem;
+	color: var(--text-primary-muted);
+	cursor: pointer;
+}
+.fluxing-close:hover,
+.fluxing-close:focus-visible {
+	background: var(--background-modifier-hover);
+	color: var(--text-primary);
+}
+.fluxing-close svg {
+	width: 1.125rem;
+	height: 1.125rem;
 }
 .fluxing-panel-header h1 {
 	display: flex;
