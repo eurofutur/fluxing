@@ -4,5 +4,11 @@
 		"name": "Multiguild",
 		"description": "All your signed-in accounts at once: guilds, direct messages, friend requests.",
 		"repo": "eurofutur/fluxer-multiguild"
+	},
+	{
+		"id": "fluxer-message-click-action",
+		"name": "MessageClickAction",
+		"description": "Double click, triple click or modifier click a message to edit, reply, delete, quote, copy, react, pin or open its thread. Every action is configurable.",
+		"repo": "eurofutur/fluxer-message-click-action"
 	}
 ]
