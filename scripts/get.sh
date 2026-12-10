@@ -99,23 +99,32 @@ if [ "$uninstall" -eq 1 ]; then
 	trap 'rm -rf "$tmp"' EXIT
 	printf 'Downloading the Fluxing uninstaller\n' >&2
 	git clone -q --depth 1 "https://github.com/$CATALOG_REPO.git" "$tmp/fluxing"
+	status=0
 	if (exec </dev/tty) 2>/dev/null; then
-		bash "$tmp/fluxing/scripts/uninstall.sh" </dev/tty
+		bash "$tmp/fluxing/scripts/uninstall.sh" "${options[@]+"${options[@]}"}" </dev/tty || status=$?
 	else
-		bash "$tmp/fluxing/scripts/uninstall.sh"
+		bash "$tmp/fluxing/scripts/uninstall.sh" "${options[@]+"${options[@]}"}" || status=$?
 	fi
-	exit 0
+	[ "$status" -eq 4 ] && exit 0
+	exit "$status"
 fi
 
 if [ "${#targets[@]}" -eq 0 ]; then
 	dir="$(fetch "$CATALOG_REPO")"
-	run_install "$dir" "${options[@]+"${options[@]}"}"
-	printf '\nFluxing is installed. Extensions: Settings › Extensions in Fluxer, or run this line again with an extension name.\n'
+	status=0
+	run_install "$dir" "${options[@]+"${options[@]}"}" || status=$?
+	# 4: cancelled in the menu, nothing was changed (the install script said so).
+	[ "$status" -eq 4 ] && exit 0
+	[ "$status" -eq 0 ] || exit "$status"
+	printf '\nFluxing is installed. Extensions: Settings › Extensions in Fluxer.\n'
 	exit 0
 fi
 
 for target in "${targets[@]}"; do
 	repo="$(repo_of "$target")"
 	dir="$(fetch "$repo")"
-	run_install "$dir" "${options[@]+"${options[@]}"}"
+	status=0
+	run_install "$dir" "${options[@]+"${options[@]}"}" || status=$?
+	[ "$status" -eq 4 ] && exit 0
+	[ "$status" -eq 0 ] || exit "$status"
 done
