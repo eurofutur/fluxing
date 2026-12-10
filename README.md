@@ -44,11 +44,11 @@ Then quit Fluxer completely (tray icon › Quit) and start it again. Windows: qu
 | [Multiguild](https://github.com/eurofutur/fluxer-multiguild) | All your signed-in accounts at once: guilds, direct messages, friends, and which account you are acting as. |
 | [MessageClickAction](https://github.com/eurofutur/fluxer-message-click-action) | Double click, triple click or Shift + click a message to edit, reply, delete, quote, copy, react, pin or open its thread. Each one configurable. |
 
-The Extensions page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) shows up there with an *Install* button, and its id is what the one-line install takes. Add yours in a pull request.
+The Extensions page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) shows up there with an *Install* button, and its id is what the one-line install takes. The catalog ships with Fluxing; *Fetch extensions* on that page gets the current one from GitHub. Add yours in a pull request.
 
 ## Network use
 
-Two requests to GitHub, nothing else: a release check at most once a day, and a download **only when you click Update**. [Details](docs/internals.md#privacy-and-safety).
+Three requests to GitHub, nothing else: a release check at most once a day, a download **only when you click Update**, and the catalog **only when you click Fetch extensions**. [Details](docs/internals.md#privacy-and-safety).
 
 ## For developers
 

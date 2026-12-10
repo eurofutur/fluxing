@@ -8,7 +8,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const {compareVersions, validateManifest} = require('../loader/manifest.cjs');
 const {readTar} = require('../loader/tar.cjs');
-const {checkAll, installRelease, pickRelease, UpdateError} = require('../loader/update.cjs');
+const {checkAll, fetchCatalog, installRelease, pickRelease, UpdateError} = require('../loader/update.cjs');
 
 const MANIFEST = {id: 'demo', name: 'Demo', version: '1.2.0', repo: 'someone/demo', main: 'main.cjs', files: ['main.cjs', 'style.css']};
 
@@ -104,4 +104,24 @@ test('checkAll asks GitHub once a day per repository and says when a release is 
 		throw new Error('offline');
 	}});
 	assert.deepEqual(offline, {});
+});
+
+test('the fetched catalog keeps only entries that look like a manifest with a repository', async () => {
+	const body = JSON.stringify([
+		{id: 'demo', name: 'Demo', description: 'A demo.', repo: 'someone/demo', extra: 'dropped'},
+		{id: 'no-repo', name: 'No repository'},
+		{id: 'Bad Id', name: 'Bad', repo: 'someone/bad'},
+		'not an object',
+	]);
+	const urls = [];
+	const fetchImpl = async (url) => {
+		urls.push(url);
+		return new Response(body, {status: 200});
+	};
+	const entries = await fetchCatalog('eurofutur/fluxing', fetchImpl);
+	assert.deepEqual(urls, ['https://raw.githubusercontent.com/eurofutur/fluxing/main/loader/catalog.json']);
+	assert.deepEqual(entries, [{id: 'demo', name: 'Demo', description: 'A demo.', repo: 'someone/demo'}]);
+	await assert.rejects(fetchCatalog('eurofutur/fluxing', async () => new Response('{}', {status: 200})), UpdateError);
+	await assert.rejects(fetchCatalog('eurofutur/fluxing', async () => new Response('', {status: 500})), UpdateError);
+	await assert.rejects(fetchCatalog('bad repo', fetchImpl), UpdateError);
 });

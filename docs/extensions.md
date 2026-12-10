@@ -50,7 +50,7 @@ For a one-off tweak on your own machine, this is more than you need. For somethi
 
 ## The extension store
 
-The *Extensions* page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) appears as a card with *Install*, and the installed ones update from their own GitHub releases. The catalog ships with Fluxing, so a new entry reaches users with the next Fluxing update; nothing is fetched to build the list. The one-line install reads the same catalog (from GitHub) to turn an id into a repository. To add an extension: a pull request with its entry in the catalog and a row in the README table.
+The *Extensions* page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) appears as a card with *Install*, and the installed ones update from their own GitHub releases. The catalog ships with Fluxing, so a new entry reaches users with the next Fluxing update, or right away when they click *Fetch extensions* on that page (one request to GitHub, on their click). The one-line install reads the same catalog (from GitHub) to turn an id into a repository. To add an extension: a pull request with its entry in the catalog and a row in the README table.
 
 ## Fluxing and Vencord
 

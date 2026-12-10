@@ -16,9 +16,10 @@
 > [!IMPORTANT]
 > Extensions run inside Fluxer with the same rights as Fluxer. Read the code of what you install.
 
-- **Network.** Fluxing makes two kinds of request, both over HTTPS to GitHub, and nothing else:
+- **Network.** Fluxing makes three kinds of request, all over HTTPS to GitHub, and nothing else:
   - **Update check.** About 15 seconds after Fluxer starts, and when you press *Check for updates*. At most once a day per repository: `GET https://api.github.com/repos/<owner>/<name>/releases/latest` for Fluxing and for each installed extension that names a repository.
   - **Download.** Only after you click *Update* or *Install*: `GET https://codeload.github.com/<owner>/<name>/tar.gz/refs/tags/<tag>`.
+  - **Catalog.** Only after you click *Fetch extensions*: `GET https://raw.githubusercontent.com/eurofutur/fluxing/main/loader/catalog.json`. The list is kept in `fluxing.json` and shown with the bundled one; each entry is checked like a manifest (id, name, repository).
 - **Repositories.** Only the repository written in the installed manifest is contacted (for a new extension, the one in the bundled catalog). A release cannot change the repository of future updates.
 - **What a download can install.** From the archive, Fluxing keeps only the folder it expects (`extension/` or `loader/`) and only the files that the manifest lists. It checks the id and the version, swaps the folder in one step, and keeps the previous version until the new one has started. Nothing new runs before you restart Fluxer.
 - **Requests from the page** are accepted from the app's own frame only, never from the sites the app embeds.
