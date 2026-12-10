@@ -342,8 +342,8 @@ fi
 # still there. Otherwise no root is needed at all.
 shim_step=0
 legacy=0
-[ -e "$LEGACY_SYSTEM_DIR" ] || [ -e "$LEGACY_HOOK" ] || [ -e "$LEGACY_PLUGIN_DIR" ] && legacy=1
-[ "$legacy" -eq 1 ] && shim_step=1
+if [ -e "$LEGACY_SYSTEM_DIR" ] || [ -e "$LEGACY_HOOK" ]; then legacy=1; shim_step=1; fi
+[ -e "$LEGACY_PLUGIN_DIR" ] && legacy=1
 for dir in "${found[@]}"; do
 	chosen=0
 	for picked_dir in "${dirs[@]}"; do [ "$picked_dir" = "$dir" ] && chosen=1; done
@@ -442,8 +442,11 @@ if [ "$shim_step" -eq 1 ]; then
 	fi
 fi
 
-# 5. fluxer-multiguild 1.0 kept its files here; Fluxing replaces them.
-if [ -d "$LEGACY_PLUGIN_DIR" ] && [ ! -L "$LEGACY_PLUGIN_DIR" ]; then
+# 5. fluxer-multiguild 1.0 kept its files here; Fluxing replaces them once
+#    every chosen install has the Fluxing shim (the old shim still loads them).
+all_current=1
+for dir in "${dirs[@]}"; do has_current_shim "$dir" || all_current=0; done
+if [ "$all_current" -eq 1 ] && [ -d "$LEGACY_PLUGIN_DIR" ] && [ ! -L "$LEGACY_PLUGIN_DIR" ]; then
 	rm -rf "$LEGACY_PLUGIN_DIR"
 	say "Removed the files of fluxer-multiguild 1.0 ($LEGACY_PLUGIN_DIR)"
 fi

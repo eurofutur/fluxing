@@ -175,6 +175,7 @@ const ui = {
 const ICONS = {
 	puzzle:
 		'<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M220.27 158.54a8 8 0 0 0-7.7-.46 20 20 0 1 1 0-36.16A8 8 0 0 0 224 114.69V72a16 16 0 0 0-16-16h-36.67a36 36 0 1 0-71.66 0H64a16 16 0 0 0-16 16v32.66a36 36 0 1 0 0 71.66V208a16 16 0 0 0 16 16h144a16 16 0 0 0 16-16v-42.69a8 8 0 0 0-3.73-6.77ZM208 208H64v-42.69a8 8 0 0 0-11.43-7.23 20 20 0 1 1 0-36.16A8 8 0 0 0 64 114.69V72h46.69a8 8 0 0 0 7.23-11.43 20 20 0 1 1 36.16 0A8 8 0 0 0 161.31 72H208v32.67a36 36 0 1 0 0 71.66Z"/></svg>',
+	close: '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" aria-hidden="true"><path d="M200 56 56 200M56 56l144 144"/></svg>',
 	back: '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M160 208 80 128l80-80"/></svg>',
 };
 
@@ -433,6 +434,13 @@ function openPanel() {
 	const title = el('h1', titleModel?.className ?? 'fluxing-panel-title', say('Extensions', 'Extensions'));
 	title.append(tag());
 	header.append(title);
+	// The app's own header (with its close button) is hidden behind this page.
+	const close = el('button', 'fluxing-close');
+	close.type = 'button';
+	close.setAttribute('aria-label', say('Fermer', 'Close'));
+	close.innerHTML = ICONS.close;
+	close.addEventListener('click', () => document.querySelector('[data-flx="app.settings-modal-header.button.close"]')?.click());
+	header.append(close);
 	const scroller = el('div', 'fluxing-panel-scroll');
 	scroller.append(el('div', 'fluxing-panel-body'));
 	panel.append(header, scroller);
