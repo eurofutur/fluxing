@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Fluxing uninstaller.
-# Usage: ./uninstall.sh                 removes Fluxing, every extension, and puts the original app back
-#        ./uninstall.sh --extension ID  removes one extension; Fluxing goes too when no extension is left
+# Usage: scripts/uninstall.sh                 removes Fluxing, every extension, and puts the original app back
+#        scripts/uninstall.sh --extension ID  removes one extension; Fluxing goes too when no extension is left
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+ROOT="$(dirname "$HERE")"
 SYSTEM_DIR="/usr/local/lib/fluxing"
 HOOK="/etc/pacman.d/hooks/fluxing.hook"
 LEGACY_SYSTEM_DIR="/usr/local/lib/fluxer-multiguild"

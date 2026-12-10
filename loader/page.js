@@ -390,8 +390,29 @@ function drawPanel() {
 		const grid = el('div', 'fluxing-grid');
 		for (const entry of items()) grid.append(card(entry));
 		body.append(grid);
+		body.append(storeTools());
 	}
 	body.parentElement.scrollTop = scroll;
+}
+
+/** Under the cards: the button that fetches the current catalog from GitHub, and when it was last done. */
+function storeTools() {
+	const box = el('div', 'fluxing-store-tools');
+	const busy = view.busy.get('catalog') === 'fetchCatalog';
+	box.append(ui.button(busy ? say('Recherche…', 'Fetching…') : say('Chercher les extensions', 'Fetch extensions'), () => act('catalog', 'fetchCatalog', {}), {disabled: busy}));
+	const at = view.state?.catalogFetchedAt;
+	const text = el('span', 'fluxing-store-note');
+	const message = view.messages.get('catalog');
+	if (message) {
+		text.textContent = message.text;
+		text.dataset.kind = message.kind;
+	} else if (at) {
+		text.textContent = say(`Catalogue de GitHub du ${new Date(at).toLocaleString()}.`, `Catalog from GitHub, ${new Date(at).toLocaleString()}.`);
+	} else {
+		text.textContent = say('Le catalogue vient avec Fluxing ; ce bouton va chercher la liste du jour sur GitHub (un seul appel, sur votre clic).', 'The catalog ships with Fluxing; this button fetches the current list from GitHub (one request, on your click).');
+	}
+	box.append(text);
+	return box;
 }
 
 // --- The entry in the settings sidebar ---

@@ -467,3 +467,19 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 .fluxing-picture:has(img) {
 	background: transparent;
 }
+
+/* Under the store cards: fetch the current catalog. */
+.fluxing-store-tools {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 1rem;
+}
+.fluxing-store-note {
+	color: var(--text-primary-muted, var(--text-tertiary));
+	font-size: 0.8125rem;
+}
+.fluxing-store-note[data-kind='error'] {
+	color: var(--status-danger);
+}

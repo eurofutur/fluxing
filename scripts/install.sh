@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fluxing installer. Unofficial, not affiliated with Fluxer.
-# Usage: ./install.sh [--all] [--dry-run] [--extension EXT_DIR]... [FLUXER_DIR...]
+# Usage: scripts/install.sh [--all] [--dry-run] [--extension EXT_DIR]... [FLUXER_DIR...]
 #   FLUXER_DIR: a Fluxer install directory (the one that contains "resources/").
 #   Without directories, the usual Linux locations are searched.
 #   --extension EXT_DIR: also install the extension in EXT_DIR (a folder with a
@@ -16,6 +16,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+ROOT="$(dirname "$HERE")"
 SYSTEM_DIR="/usr/local/lib/fluxing"
 HOOK="/etc/pacman.d/hooks/fluxing.hook"
 # Left by fluxer-multiguild 1.0, replaced by Fluxing.
@@ -27,17 +28,17 @@ SHIM_MARKERS='fluxing-shim-v1|fluxer-multiguild-shim-v1'
 say() { printf '%s\n' "$*"; }
 fail() { printf 'fluxing: %s\n' "$*" >&2; exit 1; }
 
-[ "$(uname -s)" = "Linux" ] || fail "this script is for Linux. On Windows, run install.ps1 (see the README)."
+[ "$(uname -s)" = "Linux" ] || fail "this script is for Linux. On Windows, run scripts\install.ps1 (see the README)."
 
 if [ "${1:-}" = "--system" ]; then
 	# Root part: shim + pacman hook. Called by the user part through sudo.
 	shift
 	[ "$(id -u)" -eq 0 ] || fail "--system must run as root."
 	install -d -m 0755 "$SYSTEM_DIR"
-	install -m 0755 "$HERE/system/apply.sh" "$SYSTEM_DIR/apply.sh"
+	install -m 0755 "$ROOT/system/apply.sh" "$SYSTEM_DIR/apply.sh"
 	# An install that was chosen before and is not chosen now gets its original app back.
 	if [ -f "$SYSTEM_DIR/dirs.list" ]; then "$SYSTEM_DIR/apply.sh" --remove >/dev/null; fi
-	install -m 0644 "$HERE/shim/app.asar" "$SYSTEM_DIR/app.asar"
+	install -m 0644 "$ROOT/shim/app.asar" "$SYSTEM_DIR/app.asar"
 	printf '%s\n' "$@" >"$SYSTEM_DIR/dirs.list"
 	# fluxer-multiguild 1.0: the installs it had that are not chosen now get their original back.
 	if [ -f "$LEGACY_SYSTEM_DIR/dirs.list" ]; then
@@ -95,7 +96,7 @@ for dir in "${candidates[@]}"; do
 	[ -n "$dir" ] || continue
 	if [ -f "$dir/resources/app.asar" ]; then found+=("$dir"); fi
 done
-[ "${#found[@]}" -gt 0 ] || fail "no Fluxer install found. Pass its directory: ./install.sh /path/to/fluxer"
+[ "${#found[@]}" -gt 0 ] || fail "no Fluxer install found. Pass its directory: scripts/install.sh /path/to/fluxer"
 
 # A Node runtime for the manifest helper: Node, or else the Fluxer binary itself.
 run_node() {
@@ -119,7 +120,7 @@ has_shim() {
 	[ "$(stat -c %s "$1/resources/app.asar")" -lt 262144 ] && grep -aqE "$SHIM_MARKERS" "$1/resources/app.asar"
 }
 has_current_shim() {
-	cmp -s "$1/resources/app.asar" "$HERE/shim/app.asar"
+	cmp -s "$1/resources/app.asar" "$ROOT/shim/app.asar"
 }
 
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -127,21 +128,21 @@ FLUXING_DIR="$DATA_HOME/fluxing"
 LEGACY_PLUGIN_DIR="$DATA_HOME/fluxer-multiguild"
 
 # What is bundled here, what is installed.
-IFS=$'\t' read -r _ bundled_version _ loader_files < <(run_node "$HERE/tools/manifest.cjs" read "$HERE/loader") || fail "the bundled loader is broken"
+IFS=$'\t' read -r _ bundled_version _ loader_files < <(run_node "$ROOT/tools/manifest.cjs" read "$ROOT/loader") || fail "the bundled loader is broken"
 installed_version=""
 if [ -f "$FLUXING_DIR/loader/manifest.json" ]; then
-	IFS=$'\t' read -r _ installed_version _ _ < <(run_node "$HERE/tools/manifest.cjs" read "$FLUXING_DIR/loader" 2>/dev/null) || installed_version=""
+	IFS=$'\t' read -r _ installed_version _ _ < <(run_node "$ROOT/tools/manifest.cjs" read "$FLUXING_DIR/loader" 2>/dev/null) || installed_version=""
 fi
 update_loader=1
 if [ -n "$installed_version" ] && [ "$force_fluxing" -eq 0 ]; then
-	[ "$(run_node "$HERE/tools/manifest.cjs" compare "$bundled_version" "$installed_version")" = "1" ] || update_loader=0
+	[ "$(run_node "$ROOT/tools/manifest.cjs" compare "$bundled_version" "$installed_version")" = "1" ] || update_loader=0
 fi
 ext_ids=()
 ext_versions=()
 ext_names=()
 ext_files=()
 for ext in "${extensions[@]}"; do
-	IFS=$'\t' read -r id version name files < <(run_node "$HERE/tools/manifest.cjs" read "$ext") || fail "bad extension in $ext"
+	IFS=$'\t' read -r id version name files < <(run_node "$ROOT/tools/manifest.cjs" read "$ext") || fail "bad extension in $ext"
 	ext_ids+=("$id")
 	ext_versions+=("$version")
 	ext_names+=("$name")
@@ -332,7 +333,7 @@ dirs=("${found[@]}")
 if [ "$choose_all" -eq 0 ] && [ -t 0 ] && [ -t 1 ]; then
 	choose_dirs
 	if [ "${#dirs[@]}" -eq 0 ] && [ "$dry_run" -eq 0 ]; then
-		say "Nothing selected. Nothing was changed. To remove Fluxing, run ./uninstall.sh"
+		say "Nothing selected. Nothing was changed. To remove Fluxing, run scripts/uninstall.sh"
 		exit 0
 	fi
 fi
@@ -396,7 +397,7 @@ install -d -m 0755 "$FLUXING_DIR" "$FLUXING_DIR/extensions"
 if [ "$update_loader" -eq 1 ]; then
 	rm -rf "$FLUXING_DIR/loader.new"
 	install -d -m 0755 "$FLUXING_DIR/loader.new"
-	for file in manifest.json $loader_files; do install -m 0644 "$HERE/loader/$file" "$FLUXING_DIR/loader.new/$file"; done
+	for file in manifest.json $loader_files; do install -m 0644 "$ROOT/loader/$file" "$FLUXING_DIR/loader.new/$file"; done
 	rm -rf "$FLUXING_DIR/loader.old"
 	if [ -d "$FLUXING_DIR/loader" ]; then mv "$FLUXING_DIR/loader" "$FLUXING_DIR/loader.old"; fi
 	mv "$FLUXING_DIR/loader.new" "$FLUXING_DIR/loader"
@@ -425,9 +426,9 @@ if [ "$shim_step" -eq 1 ]; then
 		# Installs you own (not from a system package): no root and no package hook.
 		USER_SYSTEM_DIR="$FLUXING_DIR/system"
 		install -d -m 0755 "$USER_SYSTEM_DIR"
-		install -m 0755 "$HERE/system/apply.sh" "$USER_SYSTEM_DIR/apply.sh"
+		install -m 0755 "$ROOT/system/apply.sh" "$USER_SYSTEM_DIR/apply.sh"
 		if [ -f "$USER_SYSTEM_DIR/dirs.list" ]; then "$USER_SYSTEM_DIR/apply.sh" --remove >/dev/null; fi
-		install -m 0644 "$HERE/shim/app.asar" "$USER_SYSTEM_DIR/app.asar"
+		install -m 0644 "$ROOT/shim/app.asar" "$USER_SYSTEM_DIR/app.asar"
 		printf '%s\n' "${dirs[@]}" >"$USER_SYSTEM_DIR/dirs.list"
 		"$USER_SYSTEM_DIR/apply.sh"
 		say "No package hook for this kind of install: after a Fluxer update, run the install script again."
