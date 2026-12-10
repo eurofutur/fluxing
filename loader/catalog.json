@@ -2,7 +2,7 @@
 	{
 		"id": "fluxer-multiguild",
 		"name": "Multiguild",
-		"description": "The guilds and direct messages of every signed-in account in the guild column.",
+		"description": "All your signed-in accounts at once: guilds, direct messages, friend requests.",
 		"repo": "eurofutur/fluxer-multiguild"
 	}
 ]
