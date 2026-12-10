@@ -5,7 +5,7 @@
 <h1 align="center">Fluxing</h1>
 
 <p align="center">
-  <b>Unofficial extensions for the Fluxer desktop app</b><br>
+  <b>Unofficial curated extensions library for the Fluxer desktop app</b><br>
   <a href="https://github.com/eurofutur/fluxing/releases"><img src="https://img.shields.io/github/v/release/eurofutur/fluxing?style=flat-square&label=Release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Linux-supported-2ea44f?style=flat-square" alt="Linux supported">
   <img src="https://img.shields.io/badge/Windows-experimental-f0b232?style=flat-square" alt="Windows experimental">
