@@ -203,7 +203,7 @@ function items() {
 	const state = view.state;
 	if (!state) return [];
 	return [
-		{...state.loader, system: true, enabled: true, icon: null},
+		{...state.loader, system: true, enabled: true},
 		...state.extensions,
 		...state.catalog.map((entry) => ({...entry, available: true, version: null})),
 	];
@@ -245,8 +245,8 @@ function card(item) {
 		drawPanel();
 	};
 	const head = el('div', 'fluxing-card-head');
-	const picture = item.system ? el('span', 'fluxing-picture fluxing-picture-system') : ui.picture(item.icon, item.name);
-	if (item.system) picture.innerHTML = ICONS.puzzle;
+	const picture = item.system && !item.icon ? el('span', 'fluxing-picture fluxing-picture-system') : ui.picture(item.icon, item.name);
+	if (item.system && !item.icon) picture.innerHTML = ICONS.puzzle;
 	const title = el('div', 'fluxing-card-title');
 	title.append(el('span', 'fluxing-card-name', item.name));
 	title.append(el('span', 'fluxing-card-version', item.version ? `v${item.version}` : item.repo));
@@ -334,8 +334,8 @@ function detailView(item) {
 		drawPanel();
 	});
 	const head = el('div', 'fluxing-detail-head');
-	const picture = item.system ? el('span', 'fluxing-picture fluxing-picture-system') : ui.picture(item.icon, item.name);
-	if (item.system) picture.innerHTML = ICONS.puzzle;
+	const picture = item.system && !item.icon ? el('span', 'fluxing-picture fluxing-picture-system') : ui.picture(item.icon, item.name);
+	if (item.system && !item.icon) picture.innerHTML = ICONS.puzzle;
 	const title = el('div', 'fluxing-card-title');
 	title.append(el('span', 'fluxing-detail-name', item.name));
 	title.append(el('span', 'fluxing-card-description', item.description || ''));

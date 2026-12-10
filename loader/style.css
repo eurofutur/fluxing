@@ -206,7 +206,8 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 .fluxing-picture img {
 	width: 100%;
 	height: 100%;
-	object-fit: cover;
+	/* Logos are not always square: shown whole, never cut. */
+	object-fit: contain;
 }
 .fluxing-picture-system {
 	background: var(--brand-primary);
@@ -462,4 +463,7 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 .fluxing-card-foot {
 	display: flex;
 	gap: 0.5rem;
+}
+.fluxing-picture:has(img) {
+	background: transparent;
 }

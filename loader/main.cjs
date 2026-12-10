@@ -72,13 +72,15 @@ function discoverExtensions(root, log) {
 	return found;
 }
 
-/** An SVG or PNG icon as a data address, for the Extensions page. */
+const ICON_TYPES = {'.svg': 'image/svg+xml', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp'};
+
+/** An icon (animated ones too: SVG, GIF, WebP) as a data address, for the Extensions page. */
 function iconData(dir, file) {
 	if (!file) return null;
 	try {
 		const data = fs.readFileSync(path.join(dir, file));
-		if (data.length > 64 * 1024) return null;
-		const type = file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.png') ? 'image/png' : null;
+		if (data.length > 512 * 1024) return null;
+		const type = ICON_TYPES[path.extname(file).toLowerCase()] ?? null;
 		return type ? `data:${type};base64,${data.toString('base64')}` : null;
 	} catch {
 		return null;
@@ -219,7 +221,7 @@ function start({app, marker}) {
 	// --- What the Extensions page asks the loader ---
 
 	const describe = () => ({
-		loader: {id: loader.id, name: loader.name, version: loader.version, repo: loader.repo ?? null, description: loader.description ?? ''},
+		loader: {id: loader.id, name: loader.name, version: loader.version, repo: loader.repo ?? null, description: loader.description ?? '', icon: iconData(__dirname, loader.icon)},
 		extensions: extensions.map(({manifest, dir, enabled, error}) => ({
 			id: manifest.id,
 			name: manifest.name,
