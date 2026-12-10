@@ -20,6 +20,10 @@ Fluxing adds an **Extensions** page to Fluxer's settings. From there you can fin
 > [!IMPORTANT] 
 > **Honesty statement** : Generative AI was used in the making of this project, with the Fable 5.1 and Opus 5.5 models. I used it reasonably and reviewed all the changes. I made several passes over the code to make it cleaner and more readable. A wider documentation work is in progress.
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="The Extensions page that Fluxing adds to Fluxer's settings" width="800">
+</p>
+
 ## Install
 
 ### Linux
