@@ -27,7 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.
 
 Then quit Fluxer completely (tray icon › Quit), start it again, and install extensions from *Settings › Extensions*. The same line again updates Fluxing.
 
-Uninstall (Fluxing, every extension and their settings; the original app is put back):
+Uninstall: choose the Fluxer installs (Stable, Canary) to remove Fluxing from; the original app is put back in each. When none keeps it, Fluxing, every extension and their settings go too.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- --uninstall
