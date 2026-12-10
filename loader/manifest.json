@@ -1,0 +1,10 @@
+{
+	"id": "fluxing",
+	"name": "Fluxing",
+	"description": "Unofficial extension system for the Fluxer desktop app.",
+	"version": "1.0.0",
+	"repo": "eurofutur/fluxing",
+	"shim": "fluxing-shim-v1",
+	"main": "main.cjs",
+	"files": ["main.cjs", "page.js", "style.css", "update.cjs", "tar.cjs", "manifest.cjs", "paths.cjs", "catalog.json"]
+}

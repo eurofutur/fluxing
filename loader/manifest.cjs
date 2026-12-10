@@ -1,0 +1,71 @@
+'use strict';
+// Fluxing: the manifest.json of the loader and of every extension.
+//
+// {
+//   "id": "fluxer-multiguild",           lower case letters, digits, dashes
+//   "name": "Fluxer multiguild",
+//   "description": "…",                  optional
+//   "version": "1.1.0",                  x.y.z
+//   "repo": "eurofutur/fluxer-multiguild", optional: GitHub owner/name, for updates
+//   "main": "main.cjs",                  optional: main-process part, start(ctx)
+//   "renderer": "renderer.js",           optional: page part
+//   "style": "style.css",                optional
+//   "icon": "icon.svg",                  optional
+//   "files": ["main.cjs", "…"]           every file of the extension but manifest.json
+// }
+
+const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+const REPO_PATTERN = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
+const MAX_FILES = 64;
+
+class ManifestError extends Error {}
+
+function parseVersion(text) {
+	const match = /^v?(\d{1,6})\.(\d{1,6})\.(\d{1,6})$/.exec(String(text ?? ''));
+	return match ? match.slice(1).map(Number) : null;
+}
+
+/** Negative when a is older than b, 0 when equal, positive when newer. */
+function compareVersions(a, b) {
+	const x = parseVersion(a);
+	const y = parseVersion(b);
+	if (!x || !y) throw new ManifestError(`not a version: ${!x ? a : b}`);
+	for (let i = 0; i < 3; i += 1) if (x[i] !== y[i]) return x[i] - y[i];
+	return 0;
+}
+
+function text(value, name, max) {
+	if (typeof value !== 'string' || value.length === 0 || value.length > max) throw new ManifestError(`${name} is missing or too long`);
+	return value;
+}
+
+/** Checks a parsed manifest and returns a clean copy of it. */
+function validateManifest(value) {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ManifestError('the manifest is not an object');
+	const id = text(value.id, 'id', 64);
+	if (!ID_PATTERN.test(id)) throw new ManifestError(`bad id: ${id}`);
+	const version = text(value.version, 'version', 20);
+	if (!parseVersion(version) || version.startsWith('v')) throw new ManifestError(`bad version: ${version}`);
+	if (!Array.isArray(value.files) || value.files.length > MAX_FILES) throw new ManifestError('files must be a short list');
+	const files = [];
+	for (const file of value.files) {
+		if (typeof file !== 'string' || !FILE_PATTERN.test(file) || file === 'manifest.json') throw new ManifestError(`bad file name: ${file}`);
+		if (!files.includes(file)) files.push(file);
+	}
+	const clean = {id, name: text(value.name, 'name', 80), version, files};
+	if (value.description != null) clean.description = text(value.description, 'description', 400);
+	if (value.repo != null) {
+		if (typeof value.repo !== 'string' || !REPO_PATTERN.test(value.repo)) throw new ManifestError(`bad repo: ${value.repo}`);
+		clean.repo = value.repo;
+	}
+	for (const key of ['main', 'renderer', 'style', 'icon']) {
+		if (value[key] == null) continue;
+		if (!files.includes(value[key])) throw new ManifestError(`${key} is not in files: ${value[key]}`);
+		clean[key] = value[key];
+	}
+	if (value.shim != null) clean.shim = text(value.shim, 'shim', 64);
+	return clean;
+}
+
+module.exports = {ManifestError, compareVersions, parseVersion, validateManifest, ID_PATTERN, REPO_PATTERN};
