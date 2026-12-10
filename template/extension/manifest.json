@@ -1,0 +1,11 @@
+{
+	"id": "my-extension",
+	"name": "My extension",
+	"description": "What it does, in one sentence.",
+	"version": "0.1.0",
+	"repo": "your-name/my-extension",
+	"main": "main.cjs",
+	"renderer": "renderer.js",
+	"style": "style.css",
+	"files": ["main.cjs", "renderer.js", "style.css"]
+}
