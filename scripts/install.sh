@@ -12,7 +12,7 @@
 #   exit code 4). Nothing is selected at first. --all skips the menu.
 #   The menu shows the app icons if the terminal can (kitty, Ghostty, Konsole,
 #   WezTerm). FLUXING_IMAGES=none turns them off.
-#   Without a terminal (script, AI agent), every install found is used.
+#   Without a terminal (run from another script), every install found is used.
 #   --dry-run shows the menu and what would be done, and changes nothing.
 set -euo pipefail
 

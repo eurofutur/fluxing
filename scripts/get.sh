@@ -71,8 +71,11 @@ fetch() {
 	mkdir -p "$SRC_DIR"
 	if [ -d "$dir/.git" ]; then
 		printf 'Updating %s in %s\n' "$repo" "$dir" >&2
-		git -C "$dir" pull -q --ff-only
-		git -C "$dir" submodule update -q --init --recursive
+		# A clone made by this script: it follows the repository exactly, even when its history was rewritten.
+		git -C "$dir" fetch -q origin HEAD
+		git -C "$dir" reset -q --hard FETCH_HEAD
+		git -C "$dir" submodule sync -q --recursive
+		git -C "$dir" submodule update -q --init --recursive --force
 	else
 		printf 'Cloning %s into %s\n' "$repo" "$dir" >&2
 		git clone -q --recursive "https://github.com/$repo.git" "$dir"
