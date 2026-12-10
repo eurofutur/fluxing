@@ -10,13 +10,22 @@
 
 ---
 
-Fluxing loads extensions into the Fluxer desktop app and adds an **Extensions** page to *Settings › App settings*. There you can turn each extension on or off, update it, and open its own settings. Fluxing is not affiliated with Fluxer.
+Fluxing loads extensions into the Fluxer desktop app. Fluxing is not affiliated with Fluxer.
 
 You do not install Fluxing on its own. You install an extension, and the extension's installer puts Fluxing in place first if it is missing or older.
 
 | Extension | What it does |
 | --- | --- |
-| [Multiguild](https://github.com/eurofutur/fluxer-multiguild) | The guilds and direct messages of every signed-in account in the guild column. |
+| [Multiguild](https://github.com/eurofutur/fluxer-multiguild) | All your signed-in accounts at once: their guilds in the guild column, their direct messages in one list, the active account in the title bar, and a choice of account for friend requests. |
+
+## The Extensions page
+
+*Settings › App settings › Extensions* (marked *Unofficial*) shows one card per extension. Each card has:
+- the extension's icon, name and version;
+- a **gear** that opens the extension's own settings;
+- a **switch** that turns it on or off. A card turned off is dimmed, and the change applies when Fluxer restarts.
+
+A card's settings page shows the installed version and the latest one on GitHub, with **Update** when a newer release is out. After an update or a switch change, a **Restart** button applies it.
 
 ## Privacy and safety
 
@@ -58,7 +67,7 @@ git submodule add https://github.com/eurofutur/fluxing.git fluxing
 cp -r fluxing/template/. .
 ```
 
-- `extension/manifest.json`: `id`, `name`, `version` (x.y.z), `repo` (GitHub `owner/name`, for updates), `files`, and optionally `main`, `renderer`, `style`, `icon`, `diagnostics`.
+- `extension/manifest.json`: `id`, `name`, `version` (x.y.z), `repo` (GitHub `owner/name`, for updates), `files`, and optionally `main`, `renderer`, `style`, `icon`, `diagnostics`. The icon can be SVG, PNG, GIF or WebP (up to 512 KiB), animated or not.
 - `extension/main.cjs`: `start(ctx)` runs in the main process. It gets:
   - `ctx.settings.read()` / `write()` (`<profile>/<id>.json`);
   - `ctx.handle(name, fn)` to answer the page;
