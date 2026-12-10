@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Fluxing diagnostic. Usage: ./doctor.sh [FLUXER_DIR...]
+# Fluxing diagnostic. Usage: scripts/doctor.sh [FLUXER_DIR...]
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+ROOT="$(dirname "$HERE")"
 DEFAULT_DIRS=(/usr/lib/fluxer /opt/fluxer /opt/Fluxer /opt/fluxer-bin /usr/lib/fluxer-canary /opt/fluxer-canary /opt/fluxer-canary-bin)
 
 dirs=()
@@ -12,7 +13,7 @@ for dir in "${candidates[@]}"; do
 	if [ -n "$dir" ] && [ -d "$dir/resources" ]; then dirs+=("$dir"); fi
 done
 
-SCRIPT="$HERE/tools/doctor.cjs"
+SCRIPT="$ROOT/tools/doctor.cjs"
 if command -v node >/dev/null 2>&1 && node -e 'require("node:sqlite")' >/dev/null 2>&1; then
 	exec node "$SCRIPT" "${dirs[@]}"
 fi

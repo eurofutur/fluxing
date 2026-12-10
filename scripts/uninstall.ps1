@@ -1,6 +1,6 @@
 # Fluxing uninstaller for Windows. Quit Fluxer first.
-#   powershell -ExecutionPolicy Bypass -File uninstall.ps1                 removes Fluxing and every extension
-#   powershell -ExecutionPolicy Bypass -File uninstall.ps1 -Extension ID   removes one extension
+#   powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1                 removes Fluxing and every extension
+#   powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -Extension ID   removes one extension
 #     (Fluxing goes too when no extension is left)
 param([string[]]$Extension = @())
 $ErrorActionPreference = 'Stop'

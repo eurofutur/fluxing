@@ -5,6 +5,7 @@
 // - check (at start, at most once a day per repository, and when the user asks):
 //   GET https://api.github.com/repos/<owner>/<name>/releases/latest
 // - install (only after a click): GET https://codeload.github.com/<owner>/<name>/tar.gz/refs/tags/<tag>
+// - catalog (only after a click): GET https://raw.githubusercontent.com/<fluxing repo>/main/loader/catalog.json
 // Only the repository written in the installed manifest (or in the bundled
 // catalog for a new extension) is ever contacted.
 
@@ -17,6 +18,7 @@ const {ManifestError, compareVersions, parseVersion, validateManifest, REPO_PATT
 const CHECK_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 15000;
 const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024;
+const MAX_CATALOG_BYTES = 256 * 1024;
 const HEADERS = {'User-Agent': 'fluxing', Accept: 'application/vnd.github+json'};
 
 class UpdateError extends Error {}
@@ -40,6 +42,38 @@ async function latestRelease(repo, fetchImpl = fetch) {
 	if (!tag || !parseVersion(tag)) return null;
 	const url = typeof body.html_url === 'string' && body.html_url.startsWith(`https://github.com/${repo}/`) ? body.html_url : `https://github.com/${repo}/releases`;
 	return {tag, version: tag.replace(/^v/, ''), url};
+}
+
+/** An entry of the catalog, checked like a manifest: {id, name, description, repo}; null when it is not one. */
+function cleanCatalogEntry(entry) {
+	try {
+		const clean = validateManifest({...entry, version: '0.0.0', files: []});
+		if (!clean.repo) return null;
+		return {id: clean.id, name: clean.name, description: clean.description ?? '', repo: clean.repo};
+	} catch {
+		return null;
+	}
+}
+
+/** The current catalog of the Fluxing repository (its main branch), so that new extensions show up before the next Fluxing release. */
+async function fetchCatalog(repo, fetchImpl = fetch) {
+	checkRepo(repo);
+	const response = await fetchImpl(`https://raw.githubusercontent.com/${repo}/main/loader/catalog.json`, {
+		headers: {'User-Agent': 'fluxing'},
+		redirect: 'error',
+		signal: AbortSignal.timeout(TIMEOUT_MS),
+	});
+	if (!response.ok) throw new UpdateError(`GitHub answered ${response.status}`);
+	const text = await response.text();
+	if (text.length > MAX_CATALOG_BYTES) throw new UpdateError('the catalog is too large');
+	let entries;
+	try {
+		entries = JSON.parse(text);
+	} catch {
+		throw new UpdateError('the catalog is not JSON');
+	}
+	if (!Array.isArray(entries)) throw new UpdateError('the catalog is not a list');
+	return entries.map(cleanCatalogEntry).filter(Boolean);
 }
 
 /**
@@ -145,4 +179,4 @@ async function installRelease({repo, tag, folder, id, target, check, fetchImpl =
 	return picked.manifest;
 }
 
-module.exports = {CHECK_MAX_AGE_MS, ManifestError, UpdateError, checkAll, downloadRelease, installRelease, latestRelease, pickRelease, replaceDirectory};
+module.exports = {CHECK_MAX_AGE_MS, ManifestError, UpdateError, checkAll, cleanCatalogEntry, downloadRelease, fetchCatalog, installRelease, latestRelease, pickRelease, replaceDirectory};
