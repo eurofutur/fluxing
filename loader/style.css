@@ -158,12 +158,37 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 	font-size: 0.8125rem;
 	line-height: 1.125rem;
 }
-.fluxing-card-foot:empty {
-	display: none;
+/* At the right of the name: the settings gear and the on/off switch. */
+.fluxing-card-tools {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.5rem;
 }
-.fluxing-card-foot .fluxing-switch-row {
-	min-height: 0;
-	padding: 0;
+.fluxing-gear {
+	all: unset;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: 0.375rem;
+	color: var(--text-primary-muted);
+	cursor: pointer;
+}
+.fluxing-gear:hover,
+.fluxing-gear:focus-visible {
+	background: var(--background-modifier-hover);
+	color: var(--text-primary);
+}
+.fluxing-gear svg {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+/* A turned-off extension: the card is dimmed, its switch stays clear. */
+.fluxing-card[data-kind='off'] > :not(.fluxing-card-head),
+.fluxing-card[data-kind='off'] > .fluxing-card-head > :not(.fluxing-card-tools) {
+	opacity: 0.45;
 }
 .fluxing-picture {
 	display: flex;
@@ -433,4 +458,8 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 	background: color-mix(in srgb, var(--brand-primary) 16%, var(--background-secondary));
 	font-size: 0.875rem;
 	font-weight: 500;
+}
+.fluxing-card-foot {
+	display: flex;
+	gap: 0.5rem;
 }
