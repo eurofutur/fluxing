@@ -27,6 +27,12 @@ curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.
 
 Then quit Fluxer completely (tray icon › Quit), start it again, and install extensions from *Settings › Extensions*. The same line again updates Fluxing.
 
+Uninstall (Fluxing, every extension and their settings; the original app is put back):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- --uninstall
+```
+
 From a clone: `git clone https://github.com/eurofutur/fluxing.git && fluxing/scripts/install.sh`. Windows: quit Fluxer, then `powershell -ExecutionPolicy Bypass -File scripts\install.ps1` from a clone (experimental, no admin rights).
 
 ## Extensions
