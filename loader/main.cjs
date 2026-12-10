@@ -8,7 +8,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {dataDir, logDir} = require('./paths.cjs');
-const {validateManifest} = require('./manifest.cjs');
+const {readManifestDir, validateManifest} = require('./manifest.cjs');
 const update = require('./update.cjs');
 
 const APP_ORIGIN = 'fluxer-app://app/';
@@ -46,7 +46,9 @@ function writeJson(file, value) {
 }
 
 function readManifest(dir) {
-	return validateManifest(JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')));
+	const {manifest, missing} = readManifestDir(dir);
+	if (missing.length > 0) throw new Error(`missing ${missing.join(', ')}`);
+	return manifest;
 }
 
 /** The installed extensions: one directory per extension, named after its id. */
@@ -221,8 +223,9 @@ function start({app, marker}) {
 			handle: (name, fn) => handlers.set(`${manifest.id}\n${name}`, fn),
 		};
 		try {
-			if (manifest.style) extension.css = fs.readFileSync(path.join(dir, manifest.style), 'utf8');
-			if (manifest.renderer) extension.source = fs.readFileSync(path.join(dir, manifest.renderer), 'utf8');
+			const read = (files) => files.map((file) => fs.readFileSync(path.join(dir, file), 'utf8')).join('\n');
+			if (manifest.style) extension.css = read(manifest.style);
+			if (manifest.renderer) extension.source = read(manifest.renderer);
 			if (manifest.main) require(path.join(dir, manifest.main)).start(ctx);
 		} catch (error) {
 			extension.error = String(error?.message ?? error);
