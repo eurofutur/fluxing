@@ -8,10 +8,19 @@ git submodule add https://github.com/eurofutur/fluxing.git fluxing
 cp -r fluxing/template/. .
 ```
 
+The layout every extension repository follows, so that users and the one-line install find the same things in the same places:
+
+| | |
+| --- | --- |
+| `extension/` | The extension itself: `manifest.json` and the files it lists. The only folder a release ships. |
+| `scripts/` | `install`, `uninstall` and `doctor`, as `.sh` and `.ps1`: six one-line wrappers that call Fluxing's own scripts in `fluxing/scripts/`. All scripts live here; the root of the repository has none. |
+| `fluxing/` | The Fluxing submodule. |
+| `README.md`, `LICENSE`, and `test/` when there are tests | At the root, and nothing else. |
+
 - `extension/manifest.json`: `id`, `name`, `version` (x.y.z), `repo` (GitHub `owner/name`, for updates), `files`, and optionally `main`, `renderer`, `style`, `icon`, `diagnostics`. `renderer` and `style` take one file or a list of files, run in order in one scope. The icon can be SVG, PNG, GIF or WebP (up to 512 KiB), animated or not.
 - `extension/main.cjs`: `start(ctx)` runs in the main process, with `ctx.settings.read()` / `write()`, `ctx.handle(name, fn)` to answer the page, `ctx.onPage(fn)`, `ctx.push(webContents, js)`, `ctx.pages()`, `ctx.log(text)`, `ctx.profileDir` and `ctx.skipRisky`.
 - `extension/renderer.js`: runs in the page, inside a function that receives `fluxing`, with `fluxing.request(name, args)` (a promise), `fluxing.registerSettings((container, ui) => …)`, `fluxing.say(fr, en)` and `fluxing.risky('start' | 'done')`.
-- `install.sh` / `install.ps1`: call `fluxing/install.sh --extension "$HERE/extension"`. Fluxing is installed only when missing or older.
+- `scripts/install.sh` / `scripts/install.ps1`: call `fluxing/scripts/install.sh --extension "$ROOT/extension"`. Fluxing is installed only when missing or older. Users install with one line, `curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- <id>` (or `owner/name` before the extension is in the catalog): put that line first in the README, and `scripts/install.sh` from a clone after it.
 - Release: tag `vX.Y.Z` with the same version as the manifest. Fluxing finds it through the GitHub releases.
 
 The [Multiguild](https://github.com/eurofutur/fluxer-multiguild) source is the reference: it reads the app's cache in the main process, adds to the guild column, the direct message list and the friends view in the page, calls one app function found through the module map, and has a settings page with switches and a diagnostic.
@@ -34,14 +43,14 @@ Ask for "an extension for Fluxer" from scratch, by hand or from an AI, and all o
 | Find where to hook: which attributes are stable, how to call an app function without patching minified code, where the app keeps its local state. | The `data-flx` attributes, `module-map.json` and the account cache, with Multiguild as a worked example. |
 | Build a settings page that matches the app, and a place to store its values. | `fluxing.registerSettings()` with the app-styled `ui` widgets, and a JSON file per profile. |
 | Ship updates: tell users to `git pull` and reinstall. | A GitHub release; the user clicks *Update* in the app. The download is checked (repository, id, version, listed files only) before anything is swapped. |
-| Help users when something is wrong. | Logs, `doctor.sh`, and the extension's own diagnostics on its settings page. |
-| Installers for Linux and Windows, uninstall that restores the app. | `template/`: six wrapper scripts, done. |
+| Help users when something is wrong. | Logs, `scripts/doctor.sh`, and the extension's own diagnostics on its settings page. |
+| Installers for Linux and Windows, uninstall that restores the app, a one-line install. | `template/scripts/`: six wrapper scripts, done; `scripts/get.sh` installs any extension of the catalog in one line. |
 
 For a one-off tweak on your own machine, this is more than you need. For something other people will install, keep installed and update, it is the part you would rather not write twice.
 
 ## The extension store
 
-The *Extensions* page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) appears as a card with *Install*, and the installed ones update from their own GitHub releases. The catalog ships with Fluxing, so a new entry reaches users with the next Fluxing update; nothing is fetched to build the list.
+The *Extensions* page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) appears as a card with *Install*, and the installed ones update from their own GitHub releases. The catalog ships with Fluxing, so a new entry reaches users with the next Fluxing update; nothing is fetched to build the list. The one-line install reads the same catalog (from GitHub) to turn an id into a repository. To add an extension: a pull request with its entry in the catalog and a row in the README table.
 
 ## Fluxing and Vencord
 

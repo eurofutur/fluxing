@@ -1,7 +1,7 @@
 # How Fluxing works, and what it touches
 
 1. **Shim.** The installer moves the app archive `resources/app.asar` to `resources/fluxing/app.asar` and puts a very small archive in its place (`shim/`). The shim loads `loader/main.cjs`, then starts the original app. If the loader fails, the app starts as usual. An installation made by fluxer-multiguild 1.0 is taken over.
-2. **Updates of Fluxer.** On Arch-based systems, a pacman hook puts the shim back after each Fluxer package update. On Windows, the shim is put back when Fluxer quits for an update, and at sign-in. Elsewhere, run the install script again after a Fluxer update.
+2. **Updates of Fluxer.** On Arch-based systems, a pacman hook puts the shim back after each Fluxer package update. On Windows, the shim is put back when Fluxer quits for an update, and at sign-in. Elsewhere, run `scripts/install.sh` again after a Fluxer update.
 3. **Loader.** It reads `extensions/<id>/manifest.json`, starts each extension's main-process part, and injects its page part and style into the app page.
 4. **Page and main process.** The app page has no web storage and no IPC for plugins. The page sends its requests to the main process as console messages (`[fluxing:req] {…}`), and the main process answers with `executeJavaScript`.
 

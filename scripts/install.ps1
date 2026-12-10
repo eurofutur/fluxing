@@ -1,6 +1,6 @@
 # Fluxing installer for Windows. Unofficial, not affiliated with Fluxer.
 # Usage (in PowerShell, from this directory):
-#   powershell -ExecutionPolicy Bypass -File install.ps1 [-All] [-DryRun] [-Extension DIR[,DIR]] [FLUXER_ROOT...]
+#   powershell -ExecutionPolicy Bypass -File scripts\install.ps1 [-All] [-DryRun] [-Extension DIR[,DIR]] [FLUXER_ROOT...]
 #   FLUXER_ROOT: a Fluxer install root, the directory that contains "current\resources".
 #   Without roots, the usual places in %LOCALAPPDATA% are searched.
 #   -Extension: also install the extension(s) in DIR (a folder with a manifest.json).
@@ -17,6 +17,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Root = Split-Path -Parent $Here
 $FluxingDir = Join-Path $env:LOCALAPPDATA 'fluxing'
 $SystemDir = Join-Path $FluxingDir 'system'
 $LegacyDir = Join-Path $env:LOCALAPPDATA 'fluxer-multiguild'
@@ -57,7 +58,7 @@ function Install-Folder([string]$Source, $Manifest, [string]$Target) {
 	Move-Item -LiteralPath $fresh -Destination $Target
 }
 
-$loader = Read-Manifest (Join-Path $Here 'loader')
+$loader = Read-Manifest (Join-Path $Root 'loader')
 $installed = $null
 try { $installed = Read-Manifest (Join-Path $FluxingDir 'loader') } catch { }
 $updateLoader = $ForceFluxing -or -not $installed -or ([version]$loader.version -gt [version]$installed.version)
@@ -82,7 +83,7 @@ $found = @()
 foreach ($one in $Roots) {
 	if (Test-Path -LiteralPath (Join-Path $one 'current\resources\app.asar')) { $found += (Resolve-Path -LiteralPath $one).Path }
 }
-if ($found.Count -eq 0) { Write-Error 'fluxing: no Fluxer install found. Pass its root: install.ps1 C:\path\to\fluxer_desktop'; exit 1 }
+if ($found.Count -eq 0) { Write-Error 'fluxing: no Fluxer install found. Pass its root: scripts\install.ps1 C:\path\to\fluxer_desktop'; exit 1 }
 
 # 2. Choose.
 $chosen = $found
@@ -116,7 +117,7 @@ if ($DryRun) {
 	Write-Host '  - add a start-up entry (your user only) that puts the shim back after a Fluxer update'
 	exit 0
 }
-if ($chosen.Count -eq 0) { Write-Host 'Nothing selected. Nothing was changed. To remove Fluxing, run uninstall.ps1'; exit 0 }
+if ($chosen.Count -eq 0) { Write-Host 'Nothing selected. Nothing was changed. To remove Fluxing, run scripts\uninstall.ps1'; exit 0 }
 
 # 3. Fluxer must be closed: Windows does not let a running app's files be moved.
 $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
@@ -134,7 +135,7 @@ if ($running.Count -gt 0) {
 # 4. Loader and extensions.
 New-Item -ItemType Directory -Force -Path (Join-Path $FluxingDir 'extensions') | Out-Null
 if ($updateLoader) {
-	Install-Folder (Join-Path $Here 'loader') $loader (Join-Path $FluxingDir 'loader')
+	Install-Folder (Join-Path $Root 'loader') $loader (Join-Path $FluxingDir 'loader')
 	Write-Host "Fluxing $($loader.version) installed in $FluxingDir"
 } else {
 	Write-Host "Fluxing $($installed.version) is already installed"
@@ -146,8 +147,8 @@ foreach ($one in $extensions) {
 
 # 5. The shim. An install chosen before and not chosen now gets its original app back.
 New-Item -ItemType Directory -Force -Path $SystemDir | Out-Null
-Copy-Item -LiteralPath (Join-Path $Here 'windows\apply.ps1') -Destination (Join-Path $SystemDir 'apply.ps1') -Force
-Copy-Item -LiteralPath (Join-Path $Here 'shim\app.asar') -Destination (Join-Path $SystemDir 'app.asar') -Force
+Copy-Item -LiteralPath (Join-Path $Root 'windows\apply.ps1') -Destination (Join-Path $SystemDir 'apply.ps1') -Force
+Copy-Item -LiteralPath (Join-Path $Root 'shim\app.asar') -Destination (Join-Path $SystemDir 'app.asar') -Force
 $apply = Join-Path $SystemDir 'apply.ps1'
 if (Test-Path -LiteralPath (Join-Path $SystemDir 'roots.txt')) { & $apply -Remove | Out-Null }
 Set-Content -LiteralPath (Join-Path $SystemDir 'roots.txt') -Value $chosen -Encoding UTF8
@@ -167,4 +168,4 @@ if (Test-Path -LiteralPath $LegacyDir) {
 }
 
 Write-Host ''
-Write-Host 'Done. Start Fluxer. To check the installation, run doctor.ps1'
+Write-Host 'Done. Start Fluxer. To check the installation, run scripts\doctor.ps1'
