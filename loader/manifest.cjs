@@ -8,8 +8,8 @@
 //   "version": "1.1.0",                  x.y.z
 //   "repo": "eurofutur/fluxer-multiguild", optional: GitHub owner/name, for updates
 //   "main": "main.cjs",                  optional: main-process part, start(ctx)
-//   "renderer": "renderer.js",           optional: page part
-//   "style": "style.css",                optional
+//   "renderer": "renderer.js",           optional: page part; one file or a list, run in order in one scope
+//   "style": "style.css",                optional; one file or a list
 //   "icon": "icon.svg",                  optional: SVG, PNG, GIF or WebP, animated ones too (512 KiB max)
 //   "diagnostics": "diagnostics.cjs",    optional: diagnose(profileDir) for the doctor script
 //   "files": ["main.cjs", "…"]           every file of the extension but manifest.json
@@ -60,13 +60,29 @@ function validateManifest(value) {
 		if (typeof value.repo !== 'string' || !REPO_PATTERN.test(value.repo)) throw new ManifestError(`bad repo: ${value.repo}`);
 		clean.repo = value.repo;
 	}
-	for (const key of ['main', 'renderer', 'style', 'icon', 'diagnostics']) {
+	for (const key of ['main', 'icon', 'diagnostics']) {
 		if (value[key] == null) continue;
 		if (!files.includes(value[key])) throw new ManifestError(`${key} is not in files: ${value[key]}`);
 		clean[key] = value[key];
+	}
+	// The page part and the style may be split over several files.
+	for (const key of ['renderer', 'style']) {
+		if (value[key] == null) continue;
+		const list = Array.isArray(value[key]) ? value[key] : [value[key]];
+		for (const file of list) if (!files.includes(file)) throw new ManifestError(`${key} is not in files: ${file}`);
+		if (list.length > 0) clean[key] = list;
 	}
 	if (value.shim != null) clean.shim = text(value.shim, 'shim', 64);
 	return clean;
 }
 
-module.exports = {ManifestError, compareVersions, parseVersion, validateManifest, ID_PATTERN, REPO_PATTERN};
+/** Reads and checks DIR/manifest.json; says which listed files are missing. */
+function readManifestDir(dir) {
+	const fs = require('node:fs');
+	const path = require('node:path');
+	const manifest = validateManifest(JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')));
+	const missing = manifest.files.filter((file) => !fs.existsSync(path.join(dir, file)));
+	return {manifest, missing};
+}
+
+module.exports = {ManifestError, compareVersions, parseVersion, readManifestDir, validateManifest, ID_PATTERN, REPO_PATTERN};

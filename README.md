@@ -67,7 +67,7 @@ git submodule add https://github.com/eurofutur/fluxing.git fluxing
 cp -r fluxing/template/. .
 ```
 
-- `extension/manifest.json`: `id`, `name`, `version` (x.y.z), `repo` (GitHub `owner/name`, for updates), `files`, and optionally `main`, `renderer`, `style`, `icon`, `diagnostics`. The icon can be SVG, PNG, GIF or WebP (up to 512 KiB), animated or not.
+- `extension/manifest.json`: `id`, `name`, `version` (x.y.z), `repo` (GitHub `owner/name`, for updates), `files`, and optionally `main`, `renderer`, `style`, `icon`, `diagnostics`. `renderer` and `style` take one file or a list of files; the list runs in order in one scope, so a large page part can be split by topic. The icon can be SVG, PNG, GIF or WebP (up to 512 KiB), animated or not.
 - `extension/main.cjs`: `start(ctx)` runs in the main process. It gets:
   - `ctx.settings.read()` / `write()` (`<profile>/<id>.json`);
   - `ctx.handle(name, fn)` to answer the page;

@@ -43,6 +43,9 @@ test('a manifest with an unsafe file name or an unknown main is refused', () => 
 	assert.throws(() => validateManifest({...MANIFEST, main: 'other.cjs'}));
 	assert.throws(() => validateManifest({...MANIFEST, id: 'Bad Id'}));
 	assert.deepEqual(validateManifest(MANIFEST).files, ['main.cjs', 'style.css']);
+	assert.deepEqual(validateManifest({...MANIFEST, renderer: ['main.cjs', 'style.css']}).renderer, ['main.cjs', 'style.css']);
+	assert.deepEqual(validateManifest({...MANIFEST, style: 'style.css'}).style, ['style.css']);
+	assert.throws(() => validateManifest({...MANIFEST, renderer: ['nope.js']}));
 });
 
 test('readTar reads a GitHub-like archive', () => {

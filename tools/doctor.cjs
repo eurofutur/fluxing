@@ -6,7 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {dataDir, logDir, profileParent} = require('../loader/paths.cjs');
-const {validateManifest} = require('../loader/manifest.cjs');
+const {readManifestDir} = require('../loader/manifest.cjs');
 
 const MARKER = 'fluxing-shim-v1';
 const OLD_MARKER = 'fluxer-multiguild-shim-v1';
@@ -42,11 +42,6 @@ function checkInstall(dir) {
 	else bad('link to app.asar.unpacked is broken');
 }
 
-function readManifest(dir) {
-	const manifest = validateManifest(JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')));
-	const missing = manifest.files.filter((file) => !fs.existsSync(path.join(dir, file)));
-	return {manifest, missing};
-}
 
 for (const dir of process.argv.slice(2)) checkInstall(dir);
 
@@ -54,7 +49,7 @@ const root = dataDir();
 console.log(`Fluxing: ${root}`);
 let extensions = [];
 try {
-	const {manifest, missing} = readManifest(path.join(root, 'loader'));
+	const {manifest, missing} = readManifestDir(path.join(root, 'loader'));
 	if (missing.length === 0) ok(`loader ${manifest.version}`);
 	else bad(`loader ${manifest.version}: missing ${missing.join(', ')}`);
 } catch (error) {
@@ -65,7 +60,7 @@ try {
 		if (name.endsWith('.new') || name.endsWith('.old')) continue;
 		const dir = path.join(root, 'extensions', name);
 		try {
-			const {manifest, missing} = readManifest(dir);
+			const {manifest, missing} = readManifestDir(dir);
 			if (manifest.id !== name) bad(`extension ${name}: its manifest says ${manifest.id}`);
 			else if (missing.length > 0) bad(`extension ${manifest.id} ${manifest.version}: missing ${missing.join(', ')}`);
 			else {
