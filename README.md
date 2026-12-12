@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="Fluxing" width="140">
+  <img src="loader/logo.svg" alt="Fluxing" width="140">
 </p>
 
 <h1 align="center">Fluxing</h1>
