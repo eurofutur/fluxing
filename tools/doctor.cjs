@@ -40,6 +40,41 @@ function checkInstall(dir) {
 	else bad('original app.asar is missing; reinstall the Fluxer package');
 	if (fs.existsSync(path.join(resources, 'fluxing', 'app.asar.unpacked'))) ok('link to app.asar.unpacked works');
 	else bad('link to app.asar.unpacked is broken');
+	checkReapply(dir);
+}
+
+/** What puts the shim back after a Fluxer package update, for an install that belongs to root. */
+function checkReapply(dir) {
+	if (process.platform !== 'linux') return;
+	try {
+		if (fs.statSync(path.join(dir, 'resources')).uid !== 0) return note('your own install: after a Fluxer update, run the install script again');
+	} catch {
+		return;
+	}
+
+	const target = `${dir.replace(/^\//, '')}/resources/app.asar`;
+	const reads = (file) => {
+		try {
+			return fs.readFileSync(file, 'utf8');
+		} catch {
+			return '';
+		}
+	};
+
+	if (reads('/etc/pacman.d/hooks/fluxing.hook').includes(`Target = ${target}`)) return ok('pacman hook puts the shim back after a Fluxer update');
+
+	if (reads('/etc/systemd/system/fluxing-shim.path').includes(`PathChanged=/${target}`)) {
+		let state = 'unknown';
+		try {
+			state = require('node:child_process').execFileSync('systemctl', ['is-active', 'fluxing-shim.path'], {encoding: 'utf8'}).trim();
+		} catch (error) {
+			state = String(error.stdout ?? '').trim() || 'unknown';
+		}
+		if (state === 'active') return ok('systemd unit puts the shim back after a Fluxer update');
+		return bad(`the systemd unit fluxing-shim.path is ${state} (run the install script again)`);
+	}
+
+	note('nothing puts the shim back after a Fluxer update: run the install script again after each one');
 }
 
 

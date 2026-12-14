@@ -65,6 +65,10 @@ if [ "${1:-}" = "--system" ]; then
 		[ -x "$LEGACY_SYSTEM_DIR/apply.sh" ] && "$LEGACY_SYSTEM_DIR/apply.sh" --remove
 		rm -f "$SYSTEM_DIR/dirs.list" "$LEGACY_SYSTEM_DIR/dirs.list"
 	fi
+	# The systemd units (systems without pacman) follow the list: rewritten, or removed with an empty one.
+	if [ -x "$SYSTEM_DIR/units.sh" ] && [ -f /etc/systemd/system/fluxing-shim.path ]; then
+		if [ -s "$SYSTEM_DIR/dirs.list" ]; then "$SYSTEM_DIR/units.sh" write; else "$SYSTEM_DIR/units.sh" remove; fi
+	fi
 	# Nothing left to keep up to date: the hook and the helper files go.
 	if [ ! -s "$SYSTEM_DIR/dirs.list" ]; then rm -f "$HOOK"; rm -rf "$SYSTEM_DIR"; fi
 	if [ ! -s "$LEGACY_SYSTEM_DIR/dirs.list" ]; then rm -f "$LEGACY_HOOK"; rm -rf "$LEGACY_SYSTEM_DIR"; fi

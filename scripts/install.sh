@@ -32,11 +32,13 @@ fail() { printf 'fluxing: %s\n' "$*" >&2; exit 1; }
 [ "$(uname -s)" = "Linux" ] || fail "this script is for Linux. On Windows, run scripts\install.ps1 (see the README)."
 
 if [ "${1:-}" = "--system" ]; then
-	# Root part: shim + pacman hook. Called by the user part through sudo.
+	# Root part: shim + what puts it back after a Fluxer update (a pacman hook,
+	# or systemd units where there is no pacman). Called by the user part through sudo.
 	shift
 	[ "$(id -u)" -eq 0 ] || fail "--system must run as root."
 	install -d -m 0755 "$SYSTEM_DIR"
 	install -m 0755 "$ROOT/system/apply.sh" "$SYSTEM_DIR/apply.sh"
+	install -m 0755 "$ROOT/system/units.sh" "$SYSTEM_DIR/units.sh"
 	# An install that was chosen before and is not chosen now gets its original app back.
 	if [ -f "$SYSTEM_DIR/dirs.list" ]; then "$SYSTEM_DIR/apply.sh" --remove >/dev/null; fi
 	install -m 0644 "$ROOT/shim/app.asar" "$SYSTEM_DIR/app.asar"
@@ -59,8 +61,12 @@ if [ "${1:-}" = "--system" ]; then
 			printf '\n[Action]\nDescription = Re-applying the Fluxing shim...\nWhen = PostTransaction\nExec = %s/apply.sh\n' "$SYSTEM_DIR"
 		} >"$HOOK"
 		say "fluxing: pacman hook installed ($HOOK)"
+	elif [ -d /run/systemd/system ]; then
+		# No pacman: systemd watches the app archive instead (deb, rpm).
+		"$SYSTEM_DIR/units.sh" write
+		say "fluxing: systemd unit installed (fluxing-shim.path)"
 	else
-		say "fluxing: no pacman here. After a Fluxer package update, run the install script again."
+		say "fluxing: no pacman and no systemd here. After a Fluxer package update, run the install script again."
 	fi
 	exit 0
 fi
@@ -233,7 +239,8 @@ if [ "$dry_run" -eq 1 ]; then
 		if [ "$legacy" -eq 1 ]; then say "  - remove what fluxer-multiguild 1.0 left ($LEGACY_PLUGIN_DIR, $LEGACY_SYSTEM_DIR, $LEGACY_HOOK)"; fi
 		if [ "$need_root" -eq 1 ]; then
 			say "  - ask for sudo once (the Fluxer install directory belongs to root)"
-			if command -v pacman >/dev/null 2>&1; then say "  - write the pacman hook $HOOK and the helper files in $SYSTEM_DIR"; fi
+			if command -v pacman >/dev/null 2>&1; then say "  - write the pacman hook $HOOK and the helper files in $SYSTEM_DIR"
+			elif [ -d /run/systemd/system ]; then say "  - write the systemd units fluxing-shim.path and fluxing-shim.service, and the helper files in $SYSTEM_DIR"; fi
 		else
 			say "  - no root needed; helper files go to $FLUXING_DIR/system"
 		fi

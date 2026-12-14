@@ -38,6 +38,8 @@ From a clone:
 git clone https://github.com/eurofutur/fluxing.git && fluxing/scripts/install.sh
 ```
 
+Fluxing stays in place when Fluxer updates: a pacman hook on Arch-based systems, a systemd unit for the deb and rpm packages (experimental: tested on a simulated update only). The AppImage and the Flatpak are not supported.
+
 ### Windows
 Quit Fluxer, clone and run :
 
