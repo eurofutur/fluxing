@@ -8,6 +8,11 @@
 # into ~/.local/share/fluxing/src/<name> and its install script is run; run the
 # same line again to update. Without an argument, Fluxing alone is installed,
 # and the extensions are then installed from Settings › Extensions.
+#
+# An id installs the version the catalog names, and only when its files have
+# the digest the catalog names: the reviewed release, nothing else. An
+# owner/name is not reviewed: Fluxing installs it but does not run it, except
+# in developer mode (FLUXING_DEV=<id> in the environment of Fluxer).
 # Options (--dry-run, --all, a Fluxer directory…) are passed to the install
 # script; see fluxing/scripts/install.sh.
 #
@@ -50,6 +55,19 @@ catalog() {
 	curl -fsSL "https://raw.githubusercontent.com/$CATALOG_REPO/$CATALOG_REF/loader/catalog.json" | tr -d '\n\t ' | grep -o '{[^{}]*}'
 }
 
+# One field of the catalog entry of an id ("" when there is none).
+catalog_field() {
+	catalog | grep -F "\"id\":\"$1\"" | grep -o "\"$2\":\"[^\"]*\"" | head -n 1 | cut -d'"' -f4 || true
+}
+
+# The digest of an extension folder, as loader/common/digest.cjs computes it:
+# one "sha256  name" line for manifest.json and each listed file, sorted by name.
+digest_of() {
+	local dir="$1" files
+	files="$(tr -d '\n\t ' <"$dir/manifest.json" | grep -o '"files":\[[^]]*\]' | grep -o '"[^"]*"' | tail -n +2 | tr -d '"')"
+	(cd "$dir" && printf '%s\n' manifest.json $files | LC_ALL=C sort | xargs -d '\n' sha256sum | sha256sum | cut -d' ' -f1)
+}
+
 # The repository of an id (from the catalog) or of an owner/name.
 repo_of() {
 	local target="$1" repo
@@ -65,21 +83,22 @@ repo_of() {
 }
 
 # Clones or updates https://github.com/$1 into $SRC_DIR/<name>, with submodules; prints the directory.
+# With a tag as $2, the clone is put on that tag.
 fetch() {
-	local repo="$1" dir
+	local repo="$1" ref="${2:+refs/tags/$2}" dir
 	dir="$SRC_DIR/${repo##*/}"
 	mkdir -p "$SRC_DIR"
 	if [ -d "$dir/.git" ]; then
 		printf 'Updating %s in %s\n' "$repo" "$dir" >&2
-		# A clone made by this script: it follows the repository exactly, even when its history was rewritten.
-		git -C "$dir" fetch -q origin HEAD
-		git -C "$dir" reset -q --hard FETCH_HEAD
-		git -C "$dir" submodule sync -q --recursive
-		git -C "$dir" submodule update -q --init --recursive --force
 	else
 		printf 'Cloning %s into %s\n' "$repo" "$dir" >&2
-		git clone -q --recursive "https://github.com/$repo.git" "$dir"
+		git clone -q --no-checkout "https://github.com/$repo.git" "$dir"
 	fi
+	# A clone made by this script: it follows the repository exactly, even when its history was rewritten.
+	git -C "$dir" fetch -q origin "${ref:-HEAD}"
+	git -C "$dir" reset -q --hard FETCH_HEAD
+	git -C "$dir" submodule sync -q --recursive
+	git -C "$dir" submodule update -q --init --recursive --force
 	[ -f "$dir/scripts/install.sh" ] || fail "no scripts/install.sh in $repo"
 	printf '%s' "$dir"
 }
@@ -125,7 +144,20 @@ fi
 
 for target in "${targets[@]}"; do
 	repo="$(repo_of "$target")"
-	dir="$(fetch "$repo")"
+	if [[ "$target" =~ $REPO_PATTERN ]]; then
+		dir="$(fetch "$repo")"
+		printf 'Note: %s is not in the catalog, so nobody reviewed it. Fluxing installs it but does not run it,\n' "$repo" >&2
+		printf 'except in developer mode: start Fluxer with FLUXING_DEV=<its id> in the environment.\n' >&2
+	else
+		# From the catalog: the reviewed version, and only with the reviewed files.
+		version="$(catalog_field "$target" version)"
+		wanted="$(catalog_field "$target" sha256)"
+		[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [[ "$wanted" =~ ^[0-9a-f]{64}$ ]] || fail "the catalog names no reviewed version for $target."
+		dir="$(fetch "$repo" "v$version")"
+		found="$(digest_of "$dir/extension")"
+		[ "$found" = "$wanted" ] || fail "$target v$version is not the reviewed release (its files differ from the catalog). Nothing was installed."
+		printf '%s v%s: the files are the reviewed ones\n' "$target" "$version" >&2
+	fi
 	status=0
 	run_install "$dir" "${options[@]+"${options[@]}"}" || status=$?
 	[ "$status" -eq 4 ] && exit 0

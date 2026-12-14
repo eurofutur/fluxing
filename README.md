@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-yellow?style=flat-square" alt="AGPL-3.0"></a>
 </p>
 
-Fluxing adds an **Extensions** page to Fluxer's settings. From there you can find new extensions and manage them. Extensions are plain JavaScript folders; each one can run code in the app's page and in its main process. **All extensions available in Fluxing are curated**.
+Fluxing adds an **Extensions** page to Fluxer's settings. From there you can find new extensions and manage them. Extensions are plain JavaScript folders; each one can run code in the app's page and in its main process. **All extensions available in Fluxing are curated**: Fluxing installs and runs only the release that was reviewed for its catalog, checked file by file, and each card says what the extension can reach.
 
 <p align="center">
   <img src="docs/screenshot.png" alt="The Extensions page that Fluxing adds to Fluxer's settings" width="800">
@@ -66,13 +66,16 @@ When you remove fluxing, everything goes with it (settings, mods, ...)
 
 The Extensions page is the store: every extension in [`loader/catalog.json`](loader/catalog.json) shows up there with an *Install* button. Each extension's README has its own one-line install. The catalog ships with Fluxing; *Fetch extensions* on that page gets the current one from GitHub. Add yours in a pull request.
 
+The catalog names one reviewed release of each extension, with a digest of its files. An extension that is not in the catalog, or whose files differ, does not run: its card says *Blocked* and why. Extensions made before Fluxing 1.2 are blocked until they are updated from the Extensions page. [Details](docs/internals.md#which-extensions-run).
+
 ## Network use
 
-Three requests to GitHub, nothing else: a release check at most once a day, a download **only when you click Update**, and the catalog **only when you click Fetch extensions**. [Details](docs/internals.md#privacy-and-safety).
+Three requests to GitHub, nothing else: at most once a day, a release check for Fluxing and the catalog for the extensions; a download **only when you click Install or Update**. [Details](docs/internals.md#privacy-and-safety).
 
 ## For developers
 
-- [Making an extension](docs/extensions.md): the manifest, the API (`main.cjs`, `renderer.js`, settings pages), the template, and why not to do it by hand.
-- [How Fluxing works](docs/internals.md): the shim, Fluxer updates, the page/main-process bridge, file locations.
-- Layout: `loader/` (what runs in Fluxer: `main.cjs` at its root, `page/` for the Extensions page, `update/` for GitHub updates, `common/` for manifests and paths), `shim/`, `scripts/` (install, uninstall, doctor, the one-line `get.sh`), `tools/`, `template/` (a new extension), `test/`.
+- [What changed in 1.2](docs/release-1.2.md): the summary, for users and for extension authors.
+- [Making an extension](docs/extensions.md): the manifest, the API (`main.cjs`, `renderer.js`, settings pages), what an extension can reach, developer mode, the catalog, the template, and why not to do it by hand.
+- [How Fluxing works](docs/internals.md): the shim, Fluxer updates, worlds, the page/main-process bridge, which extensions run, file locations.
+- Layout: `loader/` (what runs in Fluxer: `main.cjs` at its root, `page/` for the Extensions page and the API of the extensions, `update/` for GitHub updates, `common/` for manifests, digests, the check and paths), `shim/`, `scripts/` (install, uninstall, doctor, the one-line `get.sh`), `tools/`, `template/` (a new extension), `test/`.
 - Tests: `node --test test/` (Node ≥ 22.5). No dependency, no build.

@@ -10,6 +10,9 @@
 //   "main": "main.cjs",                  optional: main-process part, start(ctx)
 //   "renderer": "renderer.js",           optional: page part; one file or a list, run in order in one scope
 //   "style": "style.css",                optional; one file or a list
+//   "world": "isolated",                 where the page part runs: "isolated" (its own world: the page,
+//                                        not the app's variables) or "main" (the app's own world).
+//                                        An extension without it does not run.
 //   "icon": "icon.svg",                  optional: SVG, PNG, GIF or WebP, animated ones too (512 KiB max)
 //   "diagnostics": "diagnostics.cjs",    optional: diagnose(profileDir) for the doctor script
 //   "files": ["main.cjs", "page/a.js"]   every file of the extension but manifest.json; subfolders allowed
@@ -82,6 +85,11 @@ function validateManifest(value) {
 		const list = Array.isArray(value[key]) ? value[key] : [value[key]];
 		for (const file of list) if (!files.includes(file)) throw new ManifestError(`${key} is not in files: ${file}`);
 		if (list.length > 0) clean[key] = list;
+	}
+
+	if (value.world != null) {
+		if (value.world !== 'isolated' && value.world !== 'main') throw new ManifestError(`bad world: ${value.world}`);
+		clean.world = value.world;
 	}
 
 	if (value.shim != null) clean.shim = text(value.shim, 'shim', 64);

@@ -15,6 +15,10 @@ const zlib = require('node:zlib');
 
 const {readTar} = require('./tar.cjs');
 const {ManifestError, compareVersions, parseVersion, validateManifest, REPO_PATTERN} = require('../common/manifest.cjs');
+const {digestFiles} = require('../common/digest.cjs');
+
+const SHA256_PATTERN = /^[0-9a-f]{64}$/;
+const PERMISSIONS = ['computer', 'app', 'display'];
 
 const CHECK_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 15000;
@@ -59,15 +63,62 @@ async function latestRelease(repo, fetchImpl = fetch) {
 	return {tag, version: tag.replace(/^v/, ''), url};
 }
 
-/** An entry of the catalog, checked like a manifest: {id, name, description, repo}; null when it is not one. */
+/**
+ * An entry of the catalog, checked like a manifest: {id, name, description,
+ * repo, version, sha256, permissions}; null when it is not one. The version and
+ * the digest are those of the reviewed release: nothing else installs or runs.
+ */
 function cleanCatalogEntry(entry) {
 	try {
-		const clean = validateManifest({...entry, version: '0.0.0', files: []});
+		const clean = validateManifest({...entry, files: []});
 		if (!clean.repo) return null;
-		return {id: clean.id, name: clean.name, description: clean.description ?? '', repo: clean.repo};
+
+		if (typeof entry.sha256 !== 'string' || !SHA256_PATTERN.test(entry.sha256)) return null;
+		if (!Array.isArray(entry.permissions) || entry.permissions.some((name) => !PERMISSIONS.includes(name))) return null;
+
+		return {
+			id: clean.id,
+			name: clean.name,
+			description: clean.description ?? '',
+			repo: clean.repo,
+			version: clean.version,
+			sha256: entry.sha256,
+			permissions: PERMISSIONS.filter((name) => entry.permissions.includes(name)),
+		};
 	} catch {
 		return null;
 	}
+}
+
+/** Two catalogs in one (the bundled one and the fetched one): for the same id, the higher version stays. */
+function mergeCatalogs(...lists) {
+	const byId = new Map();
+	for (const entry of lists.flat()) {
+		const known = byId.get(entry.id);
+		if (!known || compareVersions(entry.version, known.version) > 0) byId.set(entry.id, entry);
+	}
+	return Array.from(byId.values());
+}
+
+/**
+ * What the catalog offers for the installed extensions [{id, version}]:
+ * {[id]: {latest, tag, url, newer}}. An extension updates to the reviewed
+ * version only, so the catalog says it, not the extension's own repository.
+ */
+function catalogUpdates(items, catalog) {
+	const results = {};
+	for (const item of items) {
+		const entry = catalog.find((other) => other.id === item.id);
+		if (!entry) continue;
+
+		let newer = false;
+		try {
+			newer = compareVersions(entry.version, item.version) > 0;
+		} catch {}
+
+		results[item.id] = {latest: entry.version, tag: `v${entry.version}`, url: `https://github.com/${entry.repo}/releases/tag/v${entry.version}`, newer};
+	}
+	return results;
 }
 
 /** The current catalog of the Fluxing repository (its main branch), so that new extensions show up before the next Fluxing release. */
@@ -139,9 +190,10 @@ async function downloadRelease(repo, tag, fetchImpl = fetch) {
 
 /**
  * Takes one folder ("extension" or "loader") out of the archive entries: its
- * manifest and the files it lists, nothing else. Checks the id and the version.
+ * manifest and the files it lists, nothing else. Checks the id, the version
+ * and, when the catalog pins one, the digest.
  */
-function pickRelease(entries, folder, {id, version}) {
+function pickRelease(entries, folder, {id, version, sha256}) {
 	const files = new Map();
 	for (const entry of entries) {
 		if (entry.type !== 'file') continue;
@@ -168,6 +220,9 @@ function pickRelease(entries, folder, {id, version}) {
 		if (!files.has(name)) throw new UpdateError(`the release lacks ${name}`);
 		out.set(name, files.get(name));
 	}
+
+	// The catalog pins a digest: only the reviewed files pass.
+	if (sha256 && digestFiles(out) !== sha256) throw new UpdateError(`the release ${manifest.version} of ${id} is not the reviewed one (its files differ)`);
 
 	return {manifest, files: out};
 }
@@ -199,14 +254,14 @@ function replaceDirectory(target, files) {
 }
 
 /** Downloads, checks and installs one release. Returns the new manifest. */
-async function installRelease({repo, tag, folder, id, target, check, fetchImpl = fetch}) {
+async function installRelease({repo, tag, folder, id, target, check, sha256, fetchImpl = fetch}) {
 	const entries = await downloadRelease(repo, tag, fetchImpl);
 
-	const picked = pickRelease(entries, folder, {id, version: tag.replace(/^v/, '')});
+	const picked = pickRelease(entries, folder, {id, version: tag.replace(/^v/, ''), sha256});
 	if (check) check(picked.manifest);
 
 	replaceDirectory(target, picked.files);
 	return picked.manifest;
 }
 
-module.exports = {CHECK_MAX_AGE_MS, ManifestError, UpdateError, checkAll, cleanCatalogEntry, downloadRelease, fetchCatalog, installRelease, latestRelease, pickRelease, replaceDirectory};
+module.exports = {CHECK_MAX_AGE_MS, ManifestError, UpdateError, catalogUpdates, checkAll, cleanCatalogEntry, mergeCatalogs, downloadRelease, fetchCatalog, installRelease, latestRelease, pickRelease, replaceDirectory};
