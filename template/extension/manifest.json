@@ -7,5 +7,6 @@
 	"main": "main.cjs",
 	"renderer": "renderer.js",
 	"style": "style.css",
+	"world": "isolated",
 	"files": ["main.cjs", "renderer.js", "style.css"]
 }

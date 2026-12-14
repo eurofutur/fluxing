@@ -280,6 +280,7 @@ for i in "${!ext_ids[@]}"; do
 	if [ -d "$target" ]; then mv "$target" "$target.old"; fi
 	mv "$target.new" "$target"
 	say "Extension ${ext_names[i]} ${ext_versions[i]} installed"
+	say "  Fluxing runs it when its catalog names this exact release. While you write it: FLUXING_DEV=${ext_ids[i]} in the environment of Fluxer."
 done
 
 # 4. System part: shim (+ pacman hook). Needs root unless the installs are yours.

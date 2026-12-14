@@ -5,11 +5,13 @@
 // between the page and the extensions. Its only network use is the update
 // check and, after a click, the update download (see update/update.cjs).
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const {dataDir, logDir} = require('./common/paths.cjs');
-const {readManifestDir, validateManifest} = require('./common/manifest.cjs');
+const {readManifestDir} = require('./common/manifest.cjs');
+const {checkExtension, permissionsOf, samePermissions} = require('./common/check.cjs');
 const update = require('./update/update.cjs');
 
 const APP_ORIGIN = 'fluxer-app://app/';
@@ -22,6 +24,9 @@ const REQUEST_PREFIX = '[fluxing:req] ';
 const RISKY_PREFIX = '[fluxing:risky] ';
 
 const CHECK_DELAY_MS = 15000;
+
+// The isolated worlds of the extensions start here (Electron keeps the lower numbers).
+const FIRST_WORLD_ID = 1000;
 const GITHUB_PAGE = /^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._\/-]*)?$/;
 
 function createLogger(appName) {
@@ -160,11 +165,13 @@ function start({app, marker}) {
 		catalogCache: Array.isArray(saved?.catalogCache?.entries) ? {fetchedAt: Number(saved.catalogCache.fetchedAt) || 0, entries: saved.catalogCache.entries.map(update.cleanCatalogEntry).filter(Boolean)} : null,
 	};
 
-	// The bundled catalog, with what was fetched on top of it (same id: the fetched entry wins).
-	const catalog = () => {
-		const fetched = state.catalogCache?.entries ?? [];
-		return [...bundledCatalog.filter((entry) => !fetched.some((other) => other.id === entry.id)), ...fetched];
-	};
+	// The bundled catalog and the fetched one. For the same id the higher version
+	// stays: after an update of Fluxing, the bundled one may be the newer of the two.
+	const catalog = () => update.mergeCatalogs(bundledCatalog, state.catalogCache?.entries ?? []);
+
+	// Extensions under development: FLUXING_DEV=id[,id] lets them run without a
+	// review. An environment variable, so that nothing in the page can set it.
+	const devIds = String(process.env.FLUXING_DEV ?? '').split(',').map((id) => id.trim()).filter(Boolean);
 
 	const saveState = () => {
 		try {
@@ -213,7 +220,8 @@ function start({app, marker}) {
 	};
 
 	const onRisky = (text) => {
-		const [phase, id] = text.split(':');
+		const [phase, id, key] = text.split(':');
+		if (!keys.has(id) || keys.get(id) !== key) return;
 		try {
 			if (phase === 'start') fs.appendFileSync(riskyMarkerPath(), `${id}\n`);
 			else fs.rmSync(riskyMarkerPath(), {force: true});
@@ -225,15 +233,38 @@ function start({app, marker}) {
 	const pages = new Set();
 	const handlers = new Map();
 
-	const extensions = discoverExtensions(extensionsRoot, log).map((entry) => ({
-		...entry,
-		// Runs in this start: the switch as it was at start.
-		running: switchedOn(entry.manifest.id),
-		error: null,
-		pageCallbacks: [],
-		css: null,
-		source: null,
-	}));
+	// One key per extension and per start, given to its page part alone. A
+	// request names the extension and carries its key: an extension cannot ask in
+	// the name of another one, nor in the name of Fluxing.
+	const keys = new Map([[loader.id, crypto.randomBytes(16).toString('hex')]]);
+
+	const startCatalog = catalog();
+
+	const extensions = discoverExtensions(extensionsRoot, log).map((entry, index) => {
+		const {id} = entry.manifest;
+		const dev = devIds.includes(id);
+
+		// Only the reviewed version runs, byte for byte (see common/check.cjs).
+		const blocked = checkExtension({manifest: entry.manifest, dir: entry.dir, entry: startCatalog.find((other) => other.id === id), dev});
+		if (blocked) log(`[${id}] blocked (${blocked}): nothing of it runs`);
+		else if (dev) log(`[${id}] runs in developer mode (FLUXING_DEV), without a review`);
+
+		keys.set(id, crypto.randomBytes(16).toString('hex'));
+
+		return {
+			...entry,
+			blocked,
+			dev,
+			// Its page part runs in the app's own world, or in a world of its own.
+			world: entry.manifest.world === 'main' ? 0 : FIRST_WORLD_ID + index,
+			// Runs in this start: the switch as it was at start, unless it is blocked.
+			running: !blocked && switchedOn(id),
+			error: null,
+			pageCallbacks: [],
+			css: null,
+			source: null,
+		};
+	});
 
 	for (const extension of extensions) {
 		if (!extension.running) continue;
@@ -286,7 +317,10 @@ function start({app, marker}) {
 	const describe = () => ({
 		loader: {id: loader.id, name: loader.name, version: loader.version, repo: loader.repo ?? null, description: loader.description ?? '', icon: iconData(__dirname, loader.icon)},
 
-		extensions: extensions.map(({manifest, dir, running, error}) => ({
+		extensions: extensions.map(({manifest, dir, running, error, blocked, dev}) => ({
+			blocked,
+			dev,
+			permissions: permissionsOf(manifest),
 			id: manifest.id,
 			name: manifest.name,
 			version: manifest.version,
@@ -311,18 +345,41 @@ function start({app, marker}) {
 		paths: {data: dataDir(), logs: logDir(), profile: profile()},
 	});
 
-	const updateItems = () => [
-		{id: loader.id, repo: loader.repo, version: loader.version},
-		...extensions.map(({manifest}) => ({id: manifest.id, repo: manifest.repo, version: manifest.version})),
-	];
+	const installedItems = () => extensions.map(({manifest}) => ({id: manifest.id, version: manifest.version}));
+
+	// Known from the start, without the network: what the catalog offers. A
+	// blocked extension shows its way out (the reviewed version) at once.
+	updates = update.catalogUpdates(installedItems(), startCatalog);
+
+	/** Runs JavaScript in the world of an extension (0: the app's own world). */
+	const runIn = (webContents, world, code) => {
+		if (webContents.isDestroyed()) return Promise.resolve();
+		return world === 0 ? webContents.executeJavaScript(code) : webContents.executeJavaScriptInIsolatedWorld(world, [{code}]);
+	};
+
+	const worldOf = (id) => extensions.find((extension) => extension.manifest.id === id)?.world ?? 0;
 
 	/** Sends the update results to one page. */
 	const pushUpdates = (webContents) => {
 		if (!webContents.isDestroyed()) webContents.executeJavaScript(`window.__fluxing && window.__fluxing.setUpdates(${JSON.stringify(updates)})`).catch(() => {});
 	};
 
+	// Fluxing follows its own GitHub releases. An extension follows the catalog,
+	// which names the reviewed version: the catalog is fetched with the check,
+	// at most once a day, and the extensions' own repositories are not asked.
 	const checkUpdates = async (force) => {
-		updates = await update.checkAll(updateItems(), {cache: state.updateCache, force});
+		if (loader.repo && (force || !(Date.now() - (state.catalogCache?.fetchedAt ?? 0) < update.CHECK_MAX_AGE_MS))) {
+			try {
+				state.catalogCache = {fetchedAt: Date.now(), entries: await update.fetchCatalog(loader.repo)};
+			} catch (error) {
+				log(`catalog not fetched: ${error?.message ?? error}`);
+			}
+		}
+
+		updates = {
+			...(await update.checkAll([{id: loader.id, repo: loader.repo, version: loader.version}], {cache: state.updateCache, force})),
+			...update.catalogUpdates(installedItems(), catalog()),
+		};
 		saveState();
 
 		for (const webContents of pages) pushUpdates(webContents);
@@ -331,20 +388,24 @@ function start({app, marker}) {
 	};
 
 	const install = async (id) => {
-		const known = id === loader.id ? loader : extensions.find((extension) => extension.manifest.id === id)?.manifest ?? catalog().find((entry) => entry.id === id);
-		if (!known?.repo) throw new Error(`no repository for ${id}`);
+		const isLoader = id === loader.id;
 
-		let tag = updates[id]?.tag;
+		// Fluxing: its latest release. An extension: the version the catalog names,
+		// from the repository the catalog names, with the digest the catalog names.
+		const known = isLoader ? loader : catalog().find((entry) => entry.id === id);
+		if (!known) throw new Error(`${id} is not in the catalog`);
+		if (!known.repo) throw new Error(`no repository for ${id}`);
+
+		let tag = isLoader ? updates[id]?.tag : `v${known.version}`;
 		if (!tag) tag = (await update.latestRelease(known.repo))?.tag;
 		if (!tag) throw new Error('no release found');
-
-		const isLoader = id === loader.id;
 
 		const manifest = await update.installRelease({
 			repo: known.repo,
 			tag,
 			folder: isLoader ? 'loader' : 'extension',
 			id,
+			sha256: isLoader ? undefined : known.sha256,
 			target: isLoader ? __dirname : path.join(extensionsRoot, id),
 			check: (fresh) => {
 				// A release may not move future updates to another repository.
@@ -354,6 +415,9 @@ function start({app, marker}) {
 				if (isLoader && fresh.shim !== marker) {
 					throw new Error('this version needs a new shim: run the Fluxing install script again');
 				}
+
+				if (!isLoader && fresh.world == null) throw new Error('its manifest does not say "world"');
+				if (!isLoader && !samePermissions(permissionsOf(fresh), known.permissions)) throw new Error('it reaches something else than the catalog says');
 			},
 		});
 
@@ -374,6 +438,9 @@ function start({app, marker}) {
 			const entries = await update.fetchCatalog(loader.repo);
 			state.catalogCache = {fetchedAt: Date.now(), entries};
 			saveState();
+
+			// The catalog may name a newer reviewed version of an installed extension.
+			updates = {...updates, ...update.catalogUpdates(installedItems(), catalog())};
 
 			log(`catalog fetched from ${loader.repo}: ${entries.length} extension(s)`);
 			return describe();
@@ -408,8 +475,14 @@ function start({app, marker}) {
 			return;
 		}
 
-		const {seq, ext, name, args} = request ?? {};
+		const {seq, ext, name, args, key} = request ?? {};
 		if (!Number.isSafeInteger(seq)) return;
+
+		// The key says who asks. A wrong one gets no answer at all.
+		if (typeof ext !== 'string' || !keys.has(ext) || keys.get(ext) !== key) {
+			log(`request ${String(ext).slice(0, 64)}/${String(name).slice(0, 64)} refused: wrong key`);
+			return;
+		}
 
 		let reply;
 		try {
@@ -420,12 +493,16 @@ function start({app, marker}) {
 			reply = {ok: false, error: String(error?.message ?? error)};
 		}
 
-		if (!webContents.isDestroyed()) webContents.executeJavaScript(`window.__fluxing && window.__fluxing.reply(${seq}, ${JSON.stringify(reply)})`).catch(() => {});
+		runIn(webContents, worldOf(ext), `window.__fluxingReplies && window.__fluxingReplies.get(${JSON.stringify(ext)})?.(${seq}, ${JSON.stringify(reply)})`).catch(() => {});
 	};
 
 	// --- Putting the extensions into the app page ---
 
+	const apiSource = fs.readFileSync(path.join(__dirname, 'page', 'api.js'), 'utf8');
 	const pageSource = fs.readFileSync(path.join(__dirname, 'page', 'page.js'), 'utf8');
+
+	/** The API of page/api.js for one extension, as an expression that makes it. */
+	const apiFor = (id, skipRisky) => `(function (boot) {${apiSource}\n})(${JSON.stringify({id, key: keys.get(id), skipRisky})})`;
 	const loaderCss = fs.readFileSync(path.join(__dirname, 'page', 'style.css'), 'utf8');
 
 	app.on('web-contents-created', (_event, webContents) => {
@@ -433,19 +510,25 @@ function start({app, marker}) {
 			if (!webContents.getURL().startsWith(APP_ORIGIN)) return;
 
 			const {loader: loaderInfo, extensions: extensionInfo} = describe();
-			const boot = {loader: loaderInfo, extensions: extensionInfo, skipRisky: riskySkipped()};
+			const boot = {loader: loaderInfo, extensions: extensionInfo};
+			const skipped = riskySkipped();
 
 			webContents.insertCSS(loaderCss).catch(() => {});
 			for (const extension of extensions) if (extension.css) webContents.insertCSS(extension.css).catch(() => {});
 
-			const scripts = [`((boot) => {${pageSource}\n})(${JSON.stringify(boot)});`];
+			// The Extensions page, in the app's own world.
+			const started = [webContents.executeJavaScript(`((boot, fluxing) => {${pageSource}\n})(${JSON.stringify(boot)}, ${apiFor(loader.id, false)});`)];
+
+			// Each extension in its world, with its own copy of the API. An error in one stays in it.
 			for (const extension of extensions) {
 				if (!extension.source || extension.error) continue;
-				scripts.push(`window.__fluxing && window.__fluxing.run(${JSON.stringify(extension.manifest.id)}, function (fluxing) {${extension.source}\n});`);
+
+				const {id} = extension.manifest;
+				const code = `(() => { try { (function (fluxing) {${extension.source}\n})(${apiFor(id, skipped.includes(id))}); } catch (error) { console.warn(${JSON.stringify(`[fluxing] ${id} failed in the page:`)}, error); } })();`;
+				started.push(runIn(webContents, extension.world, code).catch((error) => log(`[${id}] injection failed: ${error?.message ?? error}`)));
 			}
 
-			webContents
-				.executeJavaScript(scripts.join('\n'))
+			Promise.all(started)
 				.then(() => {
 					pages.add(webContents);
 
@@ -494,7 +577,7 @@ function start({app, marker}) {
 
 	setTimeout(() => checkUpdates(false).catch(() => {}), CHECK_DELAY_MS);
 
-	log(`started in ${app.getName()} ${app.getVersion()}: fluxing ${loader.version}, ${extensions.map((e) => `${e.manifest.id} ${e.manifest.version}${e.running ? '' : ' (off)'}`).join(', ') || 'no extension'}`);
+	log(`started in ${app.getName()} ${app.getVersion()}: fluxing ${loader.version}, ${extensions.map((e) => `${e.manifest.id} ${e.manifest.version}${e.blocked ? ' (blocked)' : e.running ? '' : ' (off)'}`).join(', ') || 'no extension'}`);
 }
 
 module.exports = {start, discoverExtensions};

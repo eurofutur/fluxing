@@ -1,14 +1,13 @@
 // Fluxing loader, page side. Unofficial, not affiliated with Fluxer.
-// Runs in the app page, wrapped in a function that receives `boot`
-// ({loader, extensions, skipRisky}). It gives each extension a small API
-// (requests to its main-process part, a settings page) and adds the
-// "Extensions" page to the app settings.
+// Runs in the app's own world, wrapped in a function that receives `boot`
+// ({loader, extensions}) and `fluxing` (the API of page/api.js, as Fluxing
+// itself). It adds the "Extensions" page to the app settings.
 
 if (window.__fluxing) return;
 
-const REQUEST_PREFIX = '[fluxing:req] ';
-const RISKY_PREFIX = '[fluxing:risky] ';
-const REQUEST_TIMEOUT_MS = 180000;
+const {say, ui} = fluxing;
+const {el} = ui;
+const request = (name, args) => fluxing.request(name, args);
 
 const SIDEBAR_ITEM = '[data-flx="app.settings-modal-layout.settings-modal-sidebar-item.button"]';
 const SIDEBAR_CATEGORY = 'section[data-flx="app.settings-modal-layout.settings-modal-sidebar-category.sidebar-category"]';
@@ -18,198 +17,18 @@ const TITLE = '[data-flx="app.settings-modal-header.title"]';
 // Tabs that only the "App settings" category has: it is found by them, not by its translated title.
 const APP_TABS = /^(appearance|accessibility|keybinds|language|advanced|notifications|chat|voice)/;
 
-const language = () => document.documentElement.lang || navigator.language || 'en';
-const say = (fr, en) => (/^fr\b/i.test(language()) ? fr : en);
-
-// --- Requests to the main-process side ---
-
-let lastSeq = 0;
-const waiting = new Map();
-
-function request(ext, name, args) {
-	return new Promise((resolve, reject) => {
-		const seq = ++lastSeq;
-
-		const timer = setTimeout(() => {
-			if (waiting.delete(seq)) reject(new Error('no answer'));
-		}, REQUEST_TIMEOUT_MS);
-
-		waiting.set(seq, {resolve, reject, timer});
-		console.debug(REQUEST_PREFIX + JSON.stringify({seq, ext, name, args: args ?? null}));
-	});
-}
-
 // --- State shown on the Extensions page ---
 
-const panels = new Map();
 const view = {open: false, detail: null, state: null, busy: new Map(), messages: new Map()};
 let updates = {};
 
-function extensionApi(id) {
-	return {
-		id,
-		say,
-		skipRisky: boot.skipRisky.includes(id),
-
-		request: (name, args) => request(id, name, args),
-
-		/** Marks the start and the end of a step that could stop the app start. */
-		risky: (phase) => console.debug(`${RISKY_PREFIX}${phase === 'start' ? 'start' : 'done'}:${id}`),
-
-		/** render(container, ui) draws the extension's own part of its page. */
-		registerSettings: (render) => {
-			panels.set(id, render);
-			if (view.open && view.detail === id) drawPanel();
-		},
-
-		/** Draws its page again (after a change it made). */
-		refreshSettings: () => {
-			if (view.open && view.detail === id) drawPanel();
-		},
-
-		ui,
-	};
-}
-
 window.__fluxing = {
 	version: boot.loader.version,
-
-	run(id, fn) {
-		try {
-			fn(extensionApi(id));
-		} catch (error) {
-			console.warn(`[fluxing] ${id} failed in the page:`, error);
-		}
-	},
-
-	reply(seq, result) {
-		const entry = waiting.get(seq);
-		if (!entry) return;
-
-		waiting.delete(seq);
-		clearTimeout(entry.timer);
-
-		if (result?.ok) entry.resolve(result.value);
-		else entry.reject(new Error(result?.error ?? 'failed'));
-	},
 
 	setUpdates(value) {
 		updates = value && typeof value === 'object' ? value : {};
 		decorateSidebar();
 		if (view.open) drawPanel();
-	},
-};
-
-// --- Small building blocks in the style of the app's settings ---
-
-function el(tag, className, text) {
-	const node = document.createElement(tag);
-	if (className) node.className = className;
-	if (text != null) node.textContent = text;
-	return node;
-}
-
-const ui = {
-	section(title, description) {
-		const section = el('section', 'fluxing-section');
-		if (title) section.append(el('h3', 'fluxing-section-title', title));
-		if (description) section.append(el('p', 'fluxing-section-description', description));
-
-		const content = el('div', 'fluxing-section-content');
-		section.append(content);
-
-		return {element: section, content};
-	},
-
-	/** A switch alone; `label` is read by screen readers. */
-	toggle({label, checked, disabled, onChange}) {
-		const button = el('button', 'fluxing-switch');
-		button.type = 'button';
-		button.setAttribute('role', 'switch');
-		button.setAttribute('aria-label', label);
-
-		const set = (value) => {
-			button.setAttribute('aria-checked', String(value));
-			button.dataset.state = value ? 'checked' : 'unchecked';
-		};
-		set(Boolean(checked));
-		button.disabled = Boolean(disabled);
-		button.append(el('span', 'fluxing-switch-thumb'));
-
-		button.toggle = () => {
-			if (button.disabled) return;
-			const value = button.getAttribute('aria-checked') !== 'true';
-			set(value);
-			onChange?.(value);
-		};
-		button.addEventListener('click', (event) => {
-			event.stopPropagation();
-			button.toggle();
-		});
-
-		return button;
-	},
-
-	switchRow({label, description, checked, disabled, onChange}) {
-		const row = el('div', 'fluxing-switch-row');
-
-		const text = el('label', 'fluxing-switch-text');
-		text.append(el('span', 'fluxing-switch-label', label));
-		if (description) text.append(el('span', 'fluxing-switch-description', description));
-
-		const button = ui.toggle({label, checked, disabled, onChange});
-		text.addEventListener('click', () => button.toggle());
-
-		row.append(text, button);
-		return row;
-	},
-
-	button(label, onClick, {kind = 'secondary', disabled = false} = {}) {
-		const button = el('button', `fluxing-button fluxing-button-${kind}`, label);
-		button.type = 'button';
-		button.disabled = disabled;
-		button.addEventListener('click', onClick);
-		return button;
-	},
-
-	/** A line "name: value", for versions and diagnostics. */
-	row(name, value, status) {
-		const row = el('div', 'fluxing-row');
-		row.append(el('span', 'fluxing-row-name', name));
-
-		const right = el('span', 'fluxing-row-value', value);
-		if (status) right.dataset.status = status;
-		row.append(right);
-
-		return row;
-	},
-
-	note(text, kind) {
-		const note = el('p', 'fluxing-note', text);
-		if (kind) note.dataset.kind = kind;
-		return note;
-	},
-
-	picture(src, name) {
-		const holder = el('span', 'fluxing-picture');
-
-		const letter = () => {
-			holder.replaceChildren();
-			holder.textContent = Array.from(String(name || '?'))[0].toUpperCase();
-		};
-		if (!src) {
-			letter();
-			return holder;
-		}
-
-		const img = el('img');
-		img.alt = '';
-		img.draggable = false;
-		img.addEventListener('error', letter, {once: true});
-		img.src = src;
-		holder.append(img);
-
-		return holder;
 	},
 };
 
@@ -223,6 +42,33 @@ const ICONS = {
 
 // --- The Extensions page ---
 
+// What an extension can reach, in words. The loader works it out from the manifest.
+const PERMISSION_TEXT = {
+	computer: () => say("Accès complet à l'ordinateur : une partie de son code tourne hors de la page, avec les droits de Fluxer.", 'Full access to the computer: part of its code runs outside the page, with the rights of Fluxer.'),
+	app: () => say("Accès aux comptes et aux fonctions internes de l'app.", "Access to the accounts and to the app's internal functions."),
+	display: () => say("Lit et modifie ce que l'app affiche.", 'Reads and changes what the app shows.'),
+};
+
+// Why Fluxing does not run an extension.
+const BLOCKED_TEXT = {
+	'no-world': () => say("faite pour une version plus ancienne de Fluxing (son manifeste ne dit pas « world »)", 'made for an older Fluxing (its manifest does not say "world")'),
+	'not-in-catalog': () => say("absente du catalogue : personne ne l'a relue", 'not in the catalog: nobody reviewed it'),
+	version: () => say("ce n'est pas la version relue du catalogue", 'not the reviewed version of the catalog'),
+	digest: () => say('ses fichiers ne sont pas ceux qui ont été relus', 'its files are not the reviewed ones'),
+	permissions: () => say('elle demande autre chose que ce que dit le catalogue', 'it reaches something else than the catalog says'),
+};
+
+const blockedText = (item) => (BLOCKED_TEXT[item.blocked] ?? (() => String(item.blocked)))();
+
+/** The lines that say what an extension can reach. */
+function permissionNotes(item) {
+	const box = el('div', 'fluxing-permissions');
+	for (const name of item.permissions ?? []) {
+		if (PERMISSION_TEXT[name]) box.append(ui.note(PERMISSION_TEXT[name](), name === 'display' ? null : 'warning'));
+	}
+	return box;
+}
+
 /** What the loader says about an item, in one word (`kind`) and as the text of its pill. */
 function statusOf(item) {
 	const update = updates[item.id];
@@ -231,6 +77,7 @@ function statusOf(item) {
 	if (item.pending) return {text: say('Redémarrage requis', 'Waiting for restart'), kind: 'pending'};
 
 	if (item.available) return {text: say('Disponible', 'Available'), kind: 'available'};
+	if (item.blocked) return {text: say('Bloquée', 'Blocked'), kind: 'blocked'};
 	if (update?.newer) return {text: say(`Mise à jour ${update.latest}`, `Update ${update.latest}`), kind: 'update'};
 	if (item.error) return {text: say('Erreur', 'Error'), kind: 'error'};
 	if (item.enabled === false) return {text: say('Désactivée', 'Off'), kind: 'off'};
@@ -247,13 +94,13 @@ function items() {
 	return [
 		{...state.loader, system: true, enabled: true},
 		...state.extensions,
-		...state.catalog.map((entry) => ({...entry, available: true, version: null})),
+		...state.catalog.map((entry) => ({...entry, available: true, catalogVersion: entry.version, version: null})),
 	].map((item) => ({...item, pending: pending.has(item.id)}));
 }
 
 async function loadState() {
 	try {
-		view.state = await request('fluxing', 'state');
+		view.state = await request('state');
 		if (view.state.updates) updates = view.state.updates;
 	} catch (error) {
 		view.state = null;
@@ -270,7 +117,7 @@ async function act(id, name, args, done) {
 	drawPanel();
 
 	try {
-		const value = await request('fluxing', name, args);
+		const value = await request(name, args);
 		done?.(value);
 	} catch (error) {
 		view.messages.set(id, {kind: 'error', text: error.message});
@@ -328,7 +175,7 @@ function card(item) {
 
 	// Only what needs attention gets a pill: an update, an error, an extension to install.
 	// Waiting for a restart has none: the button says it.
-	if (['update', 'error', 'available'].includes(status.kind)) head.append(el('span', 'fluxing-pill', status.text));
+	if (['update', 'error', 'available', 'blocked'].includes(status.kind)) head.append(el('span', 'fluxing-pill', status.text));
 
 	const tools = el('div', 'fluxing-card-tools');
 
@@ -360,11 +207,23 @@ function card(item) {
 
 	node.append(head, el('p', 'fluxing-card-description', item.description || ''));
 
-	// Foot: the Install button of an extension from the catalog.
+	if (item.blocked) node.append(ui.note(say(`Bloquée : ${blockedText(item)}.`, `Blocked: ${blockedText(item)}.`), 'error'));
+
+	// Foot: the Install button of an extension from the catalog, under what it can
+	// reach; or the way out of a blocked one, when the catalog has a reviewed version.
+	const update = updates[item.id];
+
 	if (item.available) {
+		node.append(permissionNotes(item));
+
 		const foot = el('div', 'fluxing-card-foot');
 
 		foot.append(installButton(item, status, say('Installer', 'Install'), say('Installation…', 'Installing…')));
+		node.append(foot);
+	} else if (item.blocked && update) {
+		const foot = el('div', 'fluxing-card-foot');
+
+		foot.append(installButton(item, status, say(`Installer la version relue v${update.latest}`, `Install the reviewed version v${update.latest}`), say('Téléchargement…', 'Downloading…')));
 		node.append(foot);
 	}
 
@@ -386,8 +245,11 @@ function versionSection(item, status) {
 
 	// Installed and latest versions.
 	if (item.version) content.append(ui.row(say('Installée', 'Installed'), `v${item.version}`));
-	if (update) content.append(ui.row(say('Dernière sur GitHub', 'Latest on GitHub'), `v${update.latest}`, update.newer ? 'update' : 'ok'));
-	else if (item.repo) content.append(ui.row(say('Dernière sur GitHub', 'Latest on GitHub'), say('pas encore vérifiée', 'not checked yet')));
+	// Fluxing follows its own releases; an extension follows the catalog, which names the reviewed version.
+	const latest = item.system ? say('Dernière sur GitHub', 'Latest on GitHub') : say('Version relue (catalogue)', 'Reviewed version (catalog)');
+	if (update) content.append(ui.row(latest, `v${update.latest}`, update.newer ? 'update' : 'ok'));
+	else if (item.available) content.append(ui.row(latest, `v${item.catalogVersion}`));
+	else if (item.repo && item.system) content.append(ui.row(latest, say('pas encore vérifiée', 'not checked yet')));
 
 	const message = view.messages.get(item.id);
 	if (message) content.append(ui.note(message.text, message.kind));
@@ -395,8 +257,11 @@ function versionSection(item, status) {
 	// Buttons: install or update, check, release notes.
 	const actions = el('div', 'fluxing-actions');
 
-	if (item.repo && (update?.newer || item.available)) {
-		const idle = item.available ? say('Installer', 'Install') : say(`Mettre à jour vers v${update.latest}`, `Update to v${update.latest}`);
+	// A blocked extension that the catalog knows can be put back as the reviewed version.
+	const repair = Boolean(item.blocked && update && !update.newer);
+
+	if (item.repo && (update?.newer || item.available || repair)) {
+		const idle = item.available ? say('Installer', 'Install') : repair ? say(`Réinstaller la version relue v${update.latest}`, `Reinstall the reviewed version v${update.latest}`) : say(`Mettre à jour vers v${update.latest}`, `Update to v${update.latest}`);
 		actions.append(installButton(item, status, idle, say('Téléchargement…', 'Downloading…')));
 	}
 
@@ -406,12 +271,13 @@ function versionSection(item, status) {
 		);
 
 		const page = update?.url ?? `https://github.com/${item.repo}`;
-		actions.append(ui.button(update ? say('Notes de version', 'Release notes') : 'GitHub', () => request('fluxing', 'openExternal', {url: page}).catch(() => {})));
+		actions.append(ui.button(update ? say('Notes de version', 'Release notes') : 'GitHub', () => request('openExternal', {url: page}).catch(() => {})));
 	}
 
 	if (actions.childElementCount > 0) content.append(actions);
 
-	if (item.repo) content.append(ui.note(say(`Les mises à jour viennent des releases GitHub de ${item.repo}. Fluxing vérifie au plus une fois par jour ; rien n'est téléchargé sans votre clic.`, `Updates come from the GitHub releases of ${item.repo}. Fluxing checks at most once a day; nothing is downloaded without your click.`)));
+	if (item.repo && item.system) content.append(ui.note(say(`Les mises à jour viennent des releases GitHub de ${item.repo}. Fluxing vérifie au plus une fois par jour ; rien n'est téléchargé sans votre clic.`, `Updates come from the GitHub releases of ${item.repo}. Fluxing checks at most once a day; nothing is downloaded without your click.`)));
+	else if (item.repo) content.append(ui.note(say(`Le code vient de ${item.repo}. Fluxing n'installe que la version relue pour le catalogue, et vérifie ses fichiers ; rien n'est téléchargé sans votre clic.`, `The code comes from ${item.repo}. Fluxing installs only the version reviewed for the catalog, and checks its files; nothing is downloaded without your click.`)));
 
 	return element;
 }
@@ -439,7 +305,18 @@ function detailView(item) {
 	head.append(itemPicture(item), title, el('span', 'fluxing-pill', status.text));
 	head.dataset.kind = status.kind;
 
-	box.append(back, head, versionSection(item, status));
+	box.append(back, head);
+
+	if (item.dev) box.append(ui.note(say('Mode développeur (FLUXING_DEV) : cette extension tourne sans avoir été relue.', 'Developer mode (FLUXING_DEV): this extension runs without a review.'), 'warning'));
+	if (item.blocked) box.append(ui.note(say(`Fluxing ne lance pas cette extension : ${blockedText(item)}.`, `Fluxing does not run this extension: ${blockedText(item)}.`), 'error'));
+
+	box.append(versionSection(item, status));
+
+	if (!item.system && item.permissions?.length > 0) {
+		const {element, content} = ui.section(say('Ce qu\'elle peut atteindre', 'What it can reach'));
+		content.append(permissionNotes(item));
+		box.append(element);
+	}
 
 	if (item.error) box.append(ui.note(say(`Cette extension n'a pas pu démarrer : ${item.error}`, `This extension could not start: ${item.error}`), 'error'));
 
@@ -452,16 +329,13 @@ function detailView(item) {
 		box.append(element);
 	}
 
-	// The extension's own settings, when it runs in this start.
-	const render = panels.get(item.id);
-
-	if (render && item.running !== false && !item.available) {
+	// The extension's own settings, when it runs in this start. The extension
+	// draws them itself, from its own world, into this element (see page/api.js).
+	if (item.blocked) {
+		// Nothing of a blocked extension runs.
+	} else if (!item.system && item.running !== false && !item.available) {
 		const own = el('div', 'fluxing-own');
-		try {
-			render(own, ui);
-		} catch (error) {
-			own.append(ui.note(String(error.message), 'error'));
-		}
+		own.dataset.fluxingSettings = item.id;
 		box.append(own);
 	} else if (item.running === false && item.enabled) {
 		box.append(ui.note(say('Redémarrez Fluxer pour voir ses réglages.', 'Restart Fluxer to see its settings.')));
@@ -483,7 +357,7 @@ function drawPanel() {
 	if (view.state?.restartNeeded) {
 		const bar = el('div', 'fluxing-restart');
 		bar.append(el('span', null, say('Redémarrez Fluxer pour appliquer les changements.', 'Restart Fluxer to apply the changes.')));
-		bar.append(ui.button(say('Redémarrer', 'Restart'), () => request('fluxing', 'restart').catch(() => {}), {kind: 'primary'}));
+		bar.append(ui.button(say('Redémarrer', 'Restart'), () => request('restart').catch(() => {}), {kind: 'primary'}));
 		body.append(bar);
 	}
 
@@ -496,9 +370,12 @@ function drawPanel() {
 
 	if (item) {
 		body.append(detailView(item));
+
+		// Now that it is in the page: the extension is told to draw its settings.
+		body.querySelector('.fluxing-own')?.dispatchEvent(new CustomEvent('fluxing:settings', {bubbles: true}));
 	} else {
 		view.detail = null;
-		body.append(ui.note(say('Les extensions sont des ajouts non officiels à Fluxer. Elles tournent avec les mêmes droits que Fluxer : n\'installez que celles dont vous avez lu le code.', 'Extensions are unofficial additions to Fluxer. They run with the same rights as Fluxer: install only the ones whose code you have read.')));
+		body.append(ui.note(say('Les extensions sont des ajouts non officiels à Fluxer. Fluxing ne lance que la version relue pour son catalogue, et chaque carte dit ce que l\'extension peut atteindre. Une extension qui a un accès complet tourne avec les mêmes droits que Fluxer.', 'Extensions are unofficial additions to Fluxer. Fluxing runs only the version reviewed for its catalog, and each card says what the extension can reach. An extension with full access runs with the same rights as Fluxer.')));
 
 		const grid = el('div', 'fluxing-grid');
 		for (const entry of items()) grid.append(card(entry));

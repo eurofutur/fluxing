@@ -241,7 +241,8 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 	background: color-mix(in srgb, var(--status-warning, #f0b232) 20%, transparent);
 	color: var(--status-warning, #f0b232);
 }
-[data-kind='error'] .fluxing-pill {
+[data-kind='error'] .fluxing-pill,
+[data-kind='blocked'] .fluxing-pill {
 	background: color-mix(in srgb, var(--status-danger) 18%, transparent);
 	color: var(--status-danger);
 }
@@ -452,6 +453,19 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 }
 .fluxing-note[data-kind='error'] {
 	color: var(--status-danger);
+}
+.fluxing-note[data-kind='warning'] {
+	color: var(--status-warning, #f0b232);
+}
+/* What an extension can reach, one line each. */
+.fluxing-permissions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+.fluxing-permissions:empty,
+.fluxing-own:empty {
+	display: none;
 }
 .fluxing-restart {
 	display: flex;
