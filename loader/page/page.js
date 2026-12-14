@@ -207,7 +207,8 @@ function card(item) {
 
 	node.append(head, el('p', 'fluxing-card-description', item.description || ''));
 
-	if (item.blocked) node.append(ui.note(say(`Bloquée : ${blockedText(item)}.`, `Blocked: ${blockedText(item)}.`), 'error'));
+	// Once the reviewed version is installed, the button says what is left to do: restart.
+	if (item.blocked && !item.pending) node.append(ui.note(say(`Bloquée : ${blockedText(item)}.`, `Blocked: ${blockedText(item)}.`), 'error'));
 
 	// Foot: the Install button of an extension from the catalog, under what it can
 	// reach; or the way out of a blocked one, when the catalog has a reviewed version.

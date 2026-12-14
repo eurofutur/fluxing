@@ -74,6 +74,7 @@ Three requests to GitHub, nothing else: at most once a day, a release check for 
 
 ## For developers
 
+- [What changed in 1.2](docs/release-1.2.md): the summary, for users and for extension authors.
 - [Making an extension](docs/extensions.md): the manifest, the API (`main.cjs`, `renderer.js`, settings pages), what an extension can reach, developer mode, the catalog, the template, and why not to do it by hand.
 - [How Fluxing works](docs/internals.md): the shim, Fluxer updates, worlds, the page/main-process bridge, which extensions run, file locations.
 - Layout: `loader/` (what runs in Fluxer: `main.cjs` at its root, `page/` for the Extensions page and the API of the extensions, `update/` for GitHub updates, `common/` for manifests, digests, the check and paths), `shim/`, `scripts/` (install, uninstall, doctor, the one-line `get.sh`), `tools/`, `template/` (a new extension), `test/`.
