@@ -36,7 +36,7 @@ Ask for "an extension for Fluxer" from scratch, by hand or from an AI, and all o
 | Without Fluxing | With Fluxing |
 | --- | --- |
 | Find how to get code into the app: replace `resources/app.asar`, keep the original, forward the app's identity, start it. A mistake here and Fluxer does not start. | The shim does it; an error in an extension leaves the app untouched. |
-| Survive Fluxer's updates: a pacman hook on Arch, a watcher on Windows, a reinstall elsewhere. | Done by the installers. |
+| Survive Fluxer's updates: a pacman hook on Arch, a systemd unit for deb and rpm packages, a watcher on Windows. | Done by the installers. |
 | Get code into both the page and the main process at the right moment, and make them talk: the app page has no IPC, no preload and no web storage for plugins. | `main.cjs` and `renderer.js`, with `fluxing.request()` / `ctx.handle()` and `ctx.settings`. The bridge accepts the app's own frame only, not the sites the app embeds. |
 | Coexist with other changes: a second hand-made change replaces the first. | Any number of extensions in one shim, each turned on or off by the user. |
 | Not brick the app when a step fails at start. | `fluxing.risky()`: a step that killed the previous start is skipped on the next one. |

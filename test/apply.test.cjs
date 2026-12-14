@@ -23,7 +23,9 @@ function setup(files) {
 	}
 	fs.mkdirSync(path.join(install, 'resources'), {recursive: true});
 	fs.writeFileSync(path.join(tool, 'dirs.list'), `${install}\n`);
-	const run = (...args) => execFileSync('bash', [path.join(tool, 'apply.sh'), ...args], {encoding: 'utf8'});
+	// --settle waits between two looks at the file: a short wait here.
+	const env = {...process.env, FLUXING_SETTLE_SECONDS: '0.02'};
+	const run = (...args) => execFileSync('bash', [path.join(tool, 'apply.sh'), ...args], {encoding: 'utf8', env});
 	const read = (name) => (fs.existsSync(path.join(install, name)) ? fs.readFileSync(path.join(install, name), 'utf8') : null);
 	const exists = (name) => fs.existsSync(path.join(install, name));
 	return {install, run, read, exists, shim: fs.readFileSync(path.join(tool, 'app.asar'), 'utf8')};
@@ -72,4 +74,34 @@ test('a removed package leaves nothing behind', () => {
 	t.run();
 	assert.equal(t.exists('resources/fluxing'), false);
 	assert.equal(t.exists('resources/fluxer-multiguild'), false);
+});
+
+test('a second run changes no file (the systemd unit watches app.asar)', () => {
+	const t = setup({'resources/app.asar': 'ORIGINAL'});
+	assert.match(t.run(), /shim applied/);
+
+	const files = ['resources/app.asar', 'resources/fluxing/app.asar'].map((name) => path.join(t.install, name));
+	const link = path.join(t.install, 'resources', 'fluxing', 'app.asar.unpacked');
+	const stamps = () => [...files.map((file) => fs.statSync(file).ctimeNs ?? fs.statSync(file).ctimeMs), fs.lstatSync(link).ctimeMs];
+	const before = stamps();
+
+	assert.equal(t.run(), '', 'nothing to say when nothing changes');
+	assert.equal(t.run('--settle'), '');
+	assert.deepEqual(stamps(), before);
+});
+
+test('--settle: a Fluxer update is taken as without it', () => {
+	const t = setup({'resources/app.asar': 'ORIGINAL'});
+	t.run();
+	fs.writeFileSync(path.join(t.install, 'resources', 'app.asar'), 'NEW ORIGINAL');
+	assert.match(t.run('--settle'), /shim applied/);
+	assert.equal(t.read('resources/app.asar'), t.shim);
+	assert.equal(t.read('resources/fluxing/app.asar'), 'NEW ORIGINAL');
+});
+
+test('--settle: a missing app.asar never deletes the kept original', () => {
+	const t = setup({'resources/fluxing/app.asar': 'ORIGINAL'});
+	t.run('--settle');
+	assert.equal(t.read('resources/fluxing/app.asar'), 'ORIGINAL');
+	assert.equal(t.exists('resources/app.asar'), false);
 });
