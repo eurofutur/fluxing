@@ -45,7 +45,7 @@ Quit Fluxer, clone and run :
 
 ```ps
 git clone https://github.com/eurofutur/fluxing.git
-powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+powershell -ExecutionPolicy Bypass -File .\fluxing\scripts\install.ps1
 ```
 
 ## Uninstall
