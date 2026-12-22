@@ -13,6 +13,7 @@ const {dataDir, logDir} = require('./common/paths.cjs');
 const {readManifestDir} = require('./common/manifest.cjs');
 const {checkExtension, permissionsOf, samePermissions} = require('./common/check.cjs');
 const update = require('./update/update.cjs');
+const {createAccounts} = require('./accounts/service.cjs');
 
 const APP_ORIGIN = 'fluxer-app://app/';
 const LOG_LIMIT_BYTES = 256 * 1024;
@@ -24,6 +25,10 @@ const REQUEST_PREFIX = '[fluxing:req] ';
 const RISKY_PREFIX = '[fluxing:risky] ';
 
 const CHECK_DELAY_MS = 15000;
+
+// What an extension may keep in its settings file, and write in the log at once.
+const MAX_SETTINGS_BYTES = 256 * 1024;
+const MAX_LOG_LENGTH = 2000;
 
 // The isolated worlds of the extensions start here (Electron keeps the lower numbers).
 const FIRST_WORLD_ID = 1000;
@@ -149,7 +154,7 @@ function start({app, marker}) {
 	watchForUpdateOnQuit(app, log);
 
 	const loader = readManifest(__dirname);
-	const bundledCatalog = (readJson(path.join(__dirname, 'catalog.json'), []) || []).map(update.cleanCatalogEntry).filter(Boolean);
+	const bundledCatalog = (readJson(path.join(__dirname, update.CATALOG_FILE), []) || []).map(update.cleanCatalogEntry).filter(Boolean);
 	const extensionsRoot = path.join(dataDir(), 'extensions');
 
 	// --- Saved state: switches, update cache, fetched catalog ---
@@ -228,6 +233,11 @@ function start({app, marker}) {
 		} catch {}
 	};
 
+	const settingsOf = (id) => {
+		const file = () => path.join(profile(), `${id}.json`);
+		return {read: () => readJson(file(), null), write: (value) => writeJson(file(), value)};
+	};
+
 	// --- Starting the extensions ---
 
 	const pages = new Set();
@@ -270,8 +280,6 @@ function start({app, marker}) {
 		if (!extension.running) continue;
 
 		const {manifest, dir} = extension;
-		const settingsPath = () => path.join(profile(), `${manifest.id}.json`);
-
 		const ctx = {
 			app,
 			id: manifest.id,
@@ -288,10 +296,7 @@ function start({app, marker}) {
 				return riskySkipped().includes(manifest.id);
 			},
 
-			settings: {
-				read: () => readJson(settingsPath(), null),
-				write: (value) => writeJson(settingsPath(), value),
-			},
+			settings: settingsOf(manifest.id),
 
 			pages: () => Array.from(pages).filter((webContents) => !webContents.isDestroyed()),
 			onPage: (callback) => extension.pageCallbacks.push(callback),
@@ -333,7 +338,9 @@ function start({app, marker}) {
 			error,
 		})),
 
-		catalog: catalog().filter((entry) => !extensions.some((extension) => extension.manifest.id === entry.id)),
+		catalog: catalog()
+			.filter((entry) => !extensions.some((extension) => extension.manifest.id === entry.id))
+			.map((entry) => ({...entry, icon: iconData(__dirname, `icons/${entry.id}.svg`)})),
 		catalogFetchedAt: state.catalogCache?.fetchedAt ?? null,
 
 		updates,
@@ -467,6 +474,60 @@ function start({app, marker}) {
 		},
 	};
 
+	// --- What Fluxing does for an extension, so that it needs no main-process part ---
+	// Each one is narrow: its own settings file, its own lines in the log, and
+	// the accounts for an extension that already runs in the app's world.
+
+	const accountReaders = new Set();
+
+	const accounts = createAccounts({
+		profileDir: profile,
+		log,
+		onChange: (value) => {
+			for (const webContents of pages) for (const id of accountReaders) sendEvent(webContents, id, 'accounts', value);
+		},
+	});
+
+	const services = {
+		'fluxing:settings.read': ({manifest}) => settingsOf(manifest.id).read(),
+
+		'fluxing:settings.write': ({manifest}, value) => {
+			if (JSON.stringify(value ?? null).length > MAX_SETTINGS_BYTES) throw new Error('the settings are too large');
+			settingsOf(manifest.id).write(value ?? null);
+			return true;
+		},
+
+		'fluxing:log': ({manifest}, text) => {
+			log(`[${manifest.id}] ${String(text ?? '').replace(/\s+/g, ' ').slice(0, MAX_LOG_LENGTH)}`);
+			return true;
+		},
+
+		'fluxing:accounts.read': ({manifest}) => {
+			if (!permissionsOf(manifest).includes('app')) throw new Error('the accounts need "world": "main"');
+			accountReaders.add(manifest.id);
+			return accounts.read();
+		},
+	};
+
+	/** The function that answers a request, or undefined. */
+	const handlerFor = (ext, name) => {
+		if (ext === loader.id) return Object.hasOwn(loaderHandlers, name) ? loaderHandlers[name] : undefined;
+
+		if (Object.hasOwn(services, name)) {
+			const extension = extensions.find(({manifest}) => manifest.id === ext);
+			return extension?.running ? (args) => services[name](extension, args) : undefined;
+		}
+
+		return handlers.get(`${ext}\n${name}`);
+	};
+
+	/** Calls the reply function of an extension in its world. Sequence 0 is an event, not an answer. */
+	const sendReply = (webContents, id, seq, value) => {
+		runIn(webContents, worldOf(id), `window.__fluxingReplies && window.__fluxingReplies.get(${JSON.stringify(id)})?.(${seq}, ${JSON.stringify(value)})`).catch(() => {});
+	};
+
+	const sendEvent = (webContents, id, event, value) => sendReply(webContents, id, 0, {event, value});
+
 	const answer = async (webContents, message) => {
 		let request;
 		try {
@@ -486,14 +547,14 @@ function start({app, marker}) {
 
 		let reply;
 		try {
-			const fn = ext === loader.id ? (Object.hasOwn(loaderHandlers, name) ? loaderHandlers[name] : undefined) : handlers.get(`${ext}\n${name}`);
+			const fn = handlerFor(ext, name);
 			if (typeof fn !== 'function') throw new Error(`unknown request ${ext}/${name}`);
 			reply = {ok: true, value: (await fn(args, webContents)) ?? null};
 		} catch (error) {
 			reply = {ok: false, error: String(error?.message ?? error)};
 		}
 
-		runIn(webContents, worldOf(ext), `window.__fluxingReplies && window.__fluxingReplies.get(${JSON.stringify(ext)})?.(${seq}, ${JSON.stringify(reply)})`).catch(() => {});
+		sendReply(webContents, ext, seq, reply);
 	};
 
 	// --- Putting the extensions into the app page ---
@@ -505,12 +566,16 @@ function start({app, marker}) {
 	const apiFor = (id, skipRisky) => `(function (boot) {${apiSource}\n})(${JSON.stringify({id, key: keys.get(id), skipRisky})})`;
 	const loaderCss = fs.readFileSync(path.join(__dirname, 'page', 'style.css'), 'utf8');
 
+	// The "Fluxing is on" notice shows once per start, not at each reload of the page.
+	let greeted = false;
+
 	app.on('web-contents-created', (_event, webContents) => {
 		webContents.on('dom-ready', () => {
 			if (!webContents.getURL().startsWith(APP_ORIGIN)) return;
 
 			const {loader: loaderInfo, extensions: extensionInfo} = describe();
-			const boot = {loader: loaderInfo, extensions: extensionInfo};
+			const boot = {loader: loaderInfo, extensions: extensionInfo, greet: !greeted};
+			greeted = true;
 			const skipped = riskySkipped();
 
 			webContents.insertCSS(loaderCss).catch(() => {});

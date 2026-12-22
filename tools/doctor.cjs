@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {dataDir, logDir, profileParent} = require('../loader/common/paths.cjs');
+const {readAccounts} = require('../loader/accounts/cache.cjs');
 const {readManifestDir} = require('../loader/common/manifest.cjs');
 
 const MARKER = 'fluxing-shim-v1';
@@ -121,6 +122,12 @@ try {
 if (profiles.length === 0) note('no Fluxer profile found (start Fluxer once and sign in)');
 for (const profile of profiles) {
 	console.log(`Fluxer profile: ${path.basename(profile)}`);
+	try {
+		const accounts = readAccounts(profile);
+		ok(`account cache readable: ${accounts.length} account(s), ${accounts.reduce((sum, account) => sum + account.guilds.length, 0)} guild(s)`);
+	} catch (error) {
+		bad(`account cache unreadable: ${error.message}`);
+	}
 	let disabled = [];
 	try {
 		disabled = JSON.parse(fs.readFileSync(path.join(profile, 'fluxing.json'), 'utf8')).disabled ?? [];

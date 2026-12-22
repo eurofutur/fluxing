@@ -25,15 +25,21 @@ The layout every extension repository follows, so that users and the one-line in
 
 ## What an extension can reach
 
-Fluxing works this out from the manifest and shows it on the card, before *Install*:
+Fluxing works this out from the manifest and shows it on the card, before *Install*, as one icon each with this text on hover:
 
-| In the manifest | The card says | What it means |
+| In the manifest | The icon says | What it means |
 | --- | --- | --- |
-| `main` | Full access to the computer | `main.cjs` runs in the main process with Node.js: files, network, programs. |
+| `main`, or `diagnostics` (run by the doctor script) | Full access to the computer | `main.cjs` runs in the main process with Node.js: files, network, programs. |
 | `"world": "main"` | Access to the accounts and to the app's internal functions | The page part runs in the app's own world: `window.electron`, the app's module loader, everything the app's own code sees. |
 | `"world": "isolated"` | Reads and changes what the app shows | The page part runs in a world of its own: the same page (the DOM, `data-flx`), none of the app's variables, and none of the other extensions'. |
 
-Ask for the least: `"world": "isolated"` and no `main.cjs` when the extension only changes what is on screen.
+Ask for the least: `"world": "isolated"` when the extension only changes what is on screen, and no `main.cjs` unless nothing below does the job. Fluxing does these for an extension without a main-process part:
+
+| In the page | |
+| --- | --- |
+| `fluxing.settings.read()` / `write(value)` | Its own JSON file in the Fluxer profile (256 KiB at most). |
+| `fluxing.log(text)` | One line in the Fluxing log. |
+| `fluxing.accounts.read()` / `onChange(fn)` | The signed-in accounts with their guilds, direct messages and friends, `{accounts, error}`, from the app's local cache. Only with `"world": "main"`. |
 
 An isolated world is not a wall. The extension still reads everything the app shows and can click for the user, and code that wants out can get out (a script element with the page's nonce runs in the app's world). What it does keep away is direct access to the accounts, and accidents between extensions. The protection that counts is the review: see [the extension store](#the-extension-store).
 
@@ -48,7 +54,7 @@ FLUXING_DEV=my-extension fluxer
 
 Several ids are separated by commas. The card of such an extension says "Developer mode". It is an environment variable so that nothing in the page can turn it on. The manifest must still say `world`.
 
-The [Multiguild](https://github.com/eurofutur/fluxer-multiguild) source is the reference: it reads the app's cache in the main process, adds to the guild column, the direct message list and the friends view in the page, calls one app function found through the module map, and has a settings page with switches and a diagnostic.
+The [Multiguild](https://github.com/eurofutur/fluxer-multiguild) source is the reference: it gets the accounts from Fluxing, adds to the guild column, the direct message list and the friends view in the page, calls one app function found through the module map, and has a settings page with switches and a diagnostic.
 
 ## Why not do it by hand
 
@@ -76,7 +82,7 @@ For a one-off tweak on your own machine, this is more than you need. For somethi
 
 ## The extension store
 
-The *Extensions* page is the store: every extension in [`loader/catalog.json`](../loader/catalog.json) appears as a card with *Install*. The catalog ships with Fluxing and is fetched again with the daily update check, or right away when users click *Fetch extensions*. The one-line install reads the same catalog (from GitHub).
+The *Extensions* page is the store: every extension in [`loader/catalog-2.json`](../loader/catalog-2.json) appears as a card with *Install*. The catalog ships with Fluxing and is fetched again with the daily update check, or right away when users click *Fetch extensions*. The one-line install reads the same catalog (from GitHub).
 
 An entry names one reviewed release, not a repository:
 
@@ -99,7 +105,8 @@ What follows from it:
 - **Only the reviewed version installs.** *Install* and *Update* download the tag of that version from that repository, and refuse it when the files do not have that digest. A release that the catalog does not name reaches nobody.
 - **Only the reviewed version runs.** At each start, Fluxing checks every installed extension against the catalog: in the catalog, same version, same digest on the disk, same permissions, and a `world` in the manifest. Otherwise nothing of it is loaded, and its card says *Blocked* and why, with a button to install the reviewed version when there is one.
 - **A new version of yours** is a pull request that changes `version` and `sha256`. Once users have the new catalog, the older version is blocked until they click *Update*.
-- **To add an extension**: a pull request with its entry in the catalog and a row in the README table.
+- **To add an extension**: a pull request with its entry in the catalog, its icon as `loader/icons/<id>.svg` (also listed in `loader/manifest.json`), and a row in the README table.
+- `loader/catalog.json` is the catalog of Fluxing 1.2. It stays on the last releases that run on 1.2: do not change it.
 
 ## Fluxing and Vencord
 

@@ -1,0 +1,20 @@
+[
+	{
+		"id": "fluxer-multiguild",
+		"name": "Multiguild",
+		"description": "All your signed-in accounts at once: guilds, direct messages, friend requests.",
+		"repo": "eurofutur/fluxer-multiguild",
+		"version": "1.5.0",
+		"sha256": "9edebffccba4c14344947a27b0ef5a7f4f79b4da61895f58e45b682d5f976cdb",
+		"permissions": ["app"]
+	},
+	{
+		"id": "fluxer-message-click-action",
+		"name": "MessageClickAction",
+		"description": "Double click, triple click or modifier click a message to edit, reply, delete, quote, copy, react, pin or open its thread. Every action is configurable.",
+		"repo": "eurofutur/fluxer-message-click-action",
+		"version": "1.1.0",
+		"sha256": "25a94638b9013cf885f13bbfbb7a6ce05e3e7661ce82da14e898b5075a6d4da8",
+		"permissions": ["app"]
+	}
+]

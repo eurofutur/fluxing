@@ -38,10 +38,11 @@ What this does and does not do:
 
 - **Network.** Fluxing makes three kinds of request, all over HTTPS to GitHub, and nothing else:
   - **Update check.** About 15 seconds after Fluxer starts, and when you press *Check for updates*. At most once a day, two requests: `GET https://api.github.com/repos/eurofutur/fluxing/releases/latest` for Fluxing, and the catalog (next line) for the extensions. The repositories of the extensions are not asked.
-  - **Catalog.** With the update check, and when you click *Fetch extensions*: `GET https://raw.githubusercontent.com/eurofutur/fluxing/main/loader/catalog.json`. The list is kept in `fluxing.json` and merged with the bundled one; each entry is checked like a manifest (id, name, repository, version, digest, permissions).
+  - **Catalog.** With the update check, and when you click *Fetch extensions*: `GET https://raw.githubusercontent.com/eurofutur/fluxing/main/loader/catalog-2.json`. The list is kept in `fluxing.json` and merged with the bundled one; each entry is checked like a manifest (id, name, repository, version, digest, permissions).
   - **Download.** Only after you click *Update* or *Install*: `GET https://codeload.github.com/<owner>/<name>/tar.gz/refs/tags/<tag>`.
 - **Repositories.** For an extension, only the repository that the catalog names is contacted, and only for the version that the catalog names. A release cannot change the repository of future updates.
 - **What a download can install.** From the archive, Fluxing keeps only the folder it expects (`extension/` or `loader/`) and only the files that the manifest lists. It checks the id and the version, and for an extension the digest and the permissions that the catalog names. It swaps the folder in one step, and keeps the previous version until the new one has started. Nothing new runs before you restart Fluxer.
 - **Requests from the page** are accepted from the app's own frame only, never from the sites the app embeds, and only with the key of the extension that asks.
-- No telemetry, no account data, no token is read or sent by Fluxing.
+- **Accounts.** When an extension that runs in the app's world asks (`fluxing.accounts`), Fluxing opens the app's local cache (`account-engine-cache.sqlite3`) read-only and gives it the accounts with their guilds, direct message channels, friends and requests. That file holds no token. Nothing is read when no extension asks.
+- No telemetry. No token is read, and no account data is sent anywhere by Fluxing.
 - `FLUXING=0` in the environment turns Fluxing off for one launch.

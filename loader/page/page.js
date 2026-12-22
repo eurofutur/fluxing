@@ -37,6 +37,10 @@ const ICONS = {
 		'<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M220.27 158.54a8 8 0 0 0-7.7-.46 20 20 0 1 1 0-36.16A8 8 0 0 0 224 114.69V72a16 16 0 0 0-16-16h-36.67a36 36 0 1 0-71.66 0H64a16 16 0 0 0-16 16v32.66a36 36 0 1 0 0 71.66V208a16 16 0 0 0 16 16h144a16 16 0 0 0 16-16v-42.69a8 8 0 0 0-3.73-6.77ZM208 208H64v-42.69a8 8 0 0 0-11.43-7.23 20 20 0 1 1 0-36.16A8 8 0 0 0 64 114.69V72h46.69a8 8 0 0 0 7.23-11.43 20 20 0 1 1 36.16 0A8 8 0 0 0 161.31 72H208v32.67a36 36 0 1 0 0 71.66Z"/></svg>',
 	gear: '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128 80a48 48 0 1 0 48 48 48.05 48.05 0 0 0-48-48Zm0 80a32 32 0 1 1 32-32 32 32 0 0 1-32 32Zm109.94-52.79a8 8 0 0 0-3.89-5.4l-29.83-17-.12-33.62a8 8 0 0 0-2.83-6.08 111.91 111.91 0 0 0-36.72-20.67 8 8 0 0 0-6.46.59L128 41.85 97.88 25a8 8 0 0 0-6.47-.6 111.92 111.92 0 0 0-36.68 20.75 8 8 0 0 0-2.83 6.07l-.15 33.65-29.83 17a8 8 0 0 0-3.89 5.4 106.47 106.47 0 0 0 0 41.56 8 8 0 0 0 3.89 5.4l29.83 17 .12 33.63a8 8 0 0 0 2.83 6.08 111.91 111.91 0 0 0 36.72 20.67 8 8 0 0 0 6.46-.59L128 214.15 158.12 231a7.91 7.91 0 0 0 3.9 1 8.09 8.09 0 0 0 2.57-.42 112.1 112.1 0 0 0 36.68-20.73 8 8 0 0 0 2.83-6.07l.15-33.65 29.83-17a8 8 0 0 0 3.89-5.4 106.47 106.47 0 0 0-.03-41.52Zm-15 34.91-28.57 16.25a8 8 0 0 0-3 3c-.58 1-1.19 2.06-1.81 3.06a7.94 7.94 0 0 0-1.22 4.21l-.15 32.25a95.89 95.89 0 0 1-25.37 14.3L134 199.13a8 8 0 0 0-3.91-1h-3.83a8.07 8.07 0 0 0-4.1 1l-28.84 16.1A96 96 0 0 1 67.88 201l-.11-32.2a8 8 0 0 0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09 8.09 0 0 0-3-3.06l-28.6-16.29a90.49 90.49 0 0 1 0-28.26l28.52-16.28a8 8 0 0 0 3-3c.58-1 1.19-2.06 1.81-3.06a7.94 7.94 0 0 0 1.22-4.21l.15-32.25a95.89 95.89 0 0 1 25.37-14.3L122 56.87a8 8 0 0 0 4.1 1h3.64a8 8 0 0 0 4.1-1l28.84-16.1A96 96 0 0 1 188.12 55l.11 32.2a8 8 0 0 0 1.22 4.22c.62 1 1.23 2 1.8 3.06a8.09 8.09 0 0 0 3 3.06l28.6 16.29a90.49 90.49 0 0 1 .05 28.29Z"/></svg>',
 	close: '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" aria-hidden="true"><path d="M200 56 56 200M56 56l144 144"/></svg>',
+	computer: '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="32" y="48" width="192" height="136" rx="16"/><path d="M96 216h64M128 184v32"/></svg>',
+	app: '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="128" cy="96" r="48"/><path d="M40 212c17-34 49-52 88-52s71 18 88 52"/></svg>',
+	display: '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 128s40-72 112-72 112 72 112 72-40 72-112 72S16 128 16 128Z"/><circle cx="128" cy="128" r="32"/></svg>',
+	check: '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m48 136 52 52L212 76"/></svg>',
 	back: '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M160 208 80 128l80-80"/></svg>',
 };
 
@@ -60,11 +64,21 @@ const BLOCKED_TEXT = {
 
 const blockedText = (item) => (BLOCKED_TEXT[item.blocked] ?? (() => String(item.blocked)))();
 
-/** The lines that say what an extension can reach. */
-function permissionNotes(item) {
+/** What an extension can reach: one icon each, with the full text on hover or keyboard focus. */
+function permissionIcons(item) {
 	const box = el('div', 'fluxing-permissions');
 	for (const name of item.permissions ?? []) {
-		if (PERMISSION_TEXT[name]) box.append(ui.note(PERMISSION_TEXT[name](), name === 'display' ? null : 'warning'));
+		if (!PERMISSION_TEXT[name]) continue;
+
+		const text = PERMISSION_TEXT[name]();
+		const icon = el('span', 'fluxing-permission');
+		icon.dataset.permission = name;
+		icon.tabIndex = 0;
+		icon.setAttribute('role', 'img');
+		icon.setAttribute('aria-label', text);
+		icon.innerHTML = ICONS[name];
+		icon.append(el('span', 'fluxing-tooltip', text));
+		box.append(icon);
 	}
 	return box;
 }
@@ -214,9 +228,9 @@ function card(item) {
 	// reach; or the way out of a blocked one, when the catalog has a reviewed version.
 	const update = updates[item.id];
 
-	if (item.available) {
-		node.append(permissionNotes(item));
+	if (!item.system) node.append(permissionIcons(item));
 
+	if (item.available) {
 		const foot = el('div', 'fluxing-card-foot');
 
 		foot.append(installButton(item, status, say('Installer', 'Install'), say('Installation…', 'Installing…')));
@@ -315,7 +329,7 @@ function detailView(item) {
 
 	if (!item.system && item.permissions?.length > 0) {
 		const {element, content} = ui.section(say('Ce qu\'elle peut atteindre', 'What it can reach'));
-		content.append(permissionNotes(item));
+		content.append(permissionIcons(item));
 		box.append(element);
 	}
 
@@ -376,7 +390,7 @@ function drawPanel() {
 		body.querySelector('.fluxing-own')?.dispatchEvent(new CustomEvent('fluxing:settings', {bubbles: true}));
 	} else {
 		view.detail = null;
-		body.append(ui.note(say('Les extensions sont des ajouts non officiels à Fluxer. Fluxing ne lance que la version relue pour son catalogue, et chaque carte dit ce que l\'extension peut atteindre. Une extension qui a un accès complet tourne avec les mêmes droits que Fluxer.', 'Extensions are unofficial additions to Fluxer. Fluxing runs only the version reviewed for its catalog, and each card says what the extension can reach. An extension with full access runs with the same rights as Fluxer.')));
+		body.append(ui.note(say('Les extensions sont des ajouts non officiels à Fluxer. Fluxing ne lance que la version relue pour son catalogue, et les icônes de chaque carte disent ce que l\'extension peut atteindre (survolez-les).', 'Extensions are unofficial additions to Fluxer. Fluxing runs only the version reviewed for its catalog, and the icons on each card say what the extension can reach (hover them).')));
 
 		const grid = el('div', 'fluxing-grid');
 		for (const entry of items()) grid.append(card(entry));
@@ -550,6 +564,47 @@ document.addEventListener(
 	},
 	true,
 );
+
+// --- The notice at start: Fluxing is on ---
+
+const APP_READY = '[data-flx="app.guilds-layout.guild-list.guild-list-content"]';
+const NOTICE_WAIT_MS = 60000;
+const NOTICE_MS = 3500;
+
+function showNotice() {
+	const plural = (count) => (count > 1 ? 's' : '');
+	const on = boot.extensions.filter((item) => item.running && !item.error).length;
+	const stopped = boot.extensions.filter((item) => item.blocked || item.error).length;
+
+	let text = say('Fluxing est activé', 'Fluxing is on');
+	if (on > 0) text += say(` · ${on} extension${plural(on)}`, ` · ${on} extension${plural(on)}`);
+	if (stopped > 0) text += say(` · ${stopped} à vérifier`, ` · ${stopped} to check`);
+
+	const notice = el('div', 'fluxing-notice');
+	notice.setAttribute('role', 'status');
+	notice.innerHTML = ICONS.check;
+	notice.append(el('span', null, text));
+	document.body.append(notice);
+
+	setTimeout(() => {
+		notice.classList.add('fluxing-notice-leaving');
+		setTimeout(() => notice.remove(), 300);
+	}, NOTICE_MS);
+}
+
+/** Once the app is on screen (behind its loading screen nobody would see it), or never when nobody signs in. */
+function greet() {
+	const since = Date.now();
+	const wait = setInterval(() => {
+		const ready = document.querySelector(APP_READY);
+		if (!ready && Date.now() - since < NOTICE_WAIT_MS) return;
+
+		clearInterval(wait);
+		if (ready) showNotice();
+	}, 500);
+}
+
+if (boot.greet) greet();
 
 // The app redraws its settings often: the sidebar item is put back at the next frame.
 let scheduled = false;
