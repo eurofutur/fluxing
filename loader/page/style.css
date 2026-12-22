@@ -533,6 +533,21 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 	display: flex;
 	gap: 0.5rem;
 }
+/* What the extension can reach at the left, the Update button at the right. */
+.fluxing-card-foot-update {
+	position: relative;
+	align-items: center;
+}
+/* The tooltip is placed from the whole foot: it keeps the width of the card. */
+.fluxing-card-foot-update > .fluxing-permissions {
+	position: static;
+}
+.fluxing-card-foot-update > .fluxing-button {
+	min-height: 1.875rem;
+	margin-inline-start: auto;
+	padding: 0 0.75rem;
+	font-size: 0.8125rem;
+}
 .fluxing-picture:has(img) {
 	background: transparent;
 }

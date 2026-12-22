@@ -187,9 +187,9 @@ function card(item) {
 
 	head.append(itemPicture(item), title);
 
-	// Only what needs attention gets a pill: an update, an error, an extension to install.
-	// Waiting for a restart has none: the button says it.
-	if (['update', 'error', 'available', 'blocked'].includes(status.kind)) head.append(el('span', 'fluxing-pill', status.text));
+	// Only what needs attention gets a pill: an error, a blocked extension, one to install.
+	// An update and a wait for a restart have none: the button says it.
+	if (['error', 'available', 'blocked'].includes(status.kind)) head.append(el('span', 'fluxing-pill', status.text));
 
 	const tools = el('div', 'fluxing-card-tools');
 
@@ -226,10 +226,13 @@ function card(item) {
 
 	// Foot: the Install button of an extension from the catalog, under what it can
 	// reach; the way out of a blocked one, when the catalog has a reviewed version;
-	// or the Update button, for Fluxing too.
+	// or the Update button, for Fluxing too, at the right of what the extension can reach.
 	const update = updates[item.id];
 
-	if (!item.system) node.append(permissionIcons(item));
+	const icons = item.system ? null : permissionIcons(item);
+	const canUpdate = !item.available && !item.blocked && update?.newer;
+
+	if (icons && !canUpdate) node.append(icons);
 
 	if (item.available) {
 		const foot = el('div', 'fluxing-card-foot');
@@ -241,10 +244,11 @@ function card(item) {
 
 		foot.append(installButton(item, status, say(`Installer la version relue v${update.latest}`, `Install the reviewed version v${update.latest}`), say('Téléchargement…', 'Downloading…')));
 		node.append(foot);
-	} else if (update?.newer) {
-		const foot = el('div', 'fluxing-card-foot');
+	} else if (canUpdate) {
+		const foot = el('div', 'fluxing-card-foot fluxing-card-foot-update');
 
-		foot.append(installButton(item, status, say(`Mettre à jour vers v${update.latest}`, `Update to v${update.latest}`), say('Téléchargement…', 'Downloading…')));
+		if (icons) foot.append(icons);
+		foot.append(installButton(item, status, say(`Mettre à jour ${update.latest}`, `Update ${update.latest}`), say('Téléchargement…', 'Downloading…')));
 		node.append(foot);
 	}
 
