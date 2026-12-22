@@ -5,7 +5,7 @@
 // - check (at start, at most once a day per repository, and when the user asks):
 //   GET https://api.github.com/repos/<owner>/<name>/releases/latest
 // - install (only after a click): GET https://codeload.github.com/<owner>/<name>/tar.gz/refs/tags/<tag>
-// - catalog (only after a click): GET https://raw.githubusercontent.com/<fluxing repo>/main/loader/catalog.json
+// - catalog (only after a click): GET https://raw.githubusercontent.com/<fluxing repo>/main/loader/catalog-2.json
 // Only the repository written in the installed manifest (or in the bundled
 // catalog for a new extension) is ever contacted.
 
@@ -16,6 +16,10 @@ const zlib = require('node:zlib');
 const {readTar} = require('./tar.cjs');
 const {ManifestError, compareVersions, parseVersion, validateManifest, REPO_PATTERN} = require('../common/manifest.cjs');
 const {digestFiles} = require('../common/digest.cjs');
+
+// Fluxing 1.2 reads catalog.json, which stays on the last releases that run on
+// it. Extensions that use the services of 1.3 are in this one.
+const CATALOG_FILE = 'catalog-2.json';
 
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 const PERMISSIONS = ['computer', 'app', 'display'];
@@ -125,7 +129,7 @@ function catalogUpdates(items, catalog) {
 async function fetchCatalog(repo, fetchImpl = fetch) {
 	checkRepo(repo);
 
-	const response = await githubGet(`https://raw.githubusercontent.com/${repo}/main/loader/catalog.json`, fetchImpl);
+	const response = await githubGet(`https://raw.githubusercontent.com/${repo}/main/loader/${CATALOG_FILE}`, fetchImpl);
 
 	const text = await response.text();
 	if (text.length > MAX_CATALOG_BYTES) throw new UpdateError('the catalog is too large');
@@ -264,4 +268,4 @@ async function installRelease({repo, tag, folder, id, target, check, sha256, fet
 	return picked.manifest;
 }
 
-module.exports = {CHECK_MAX_AGE_MS, ManifestError, UpdateError, catalogUpdates, checkAll, cleanCatalogEntry, mergeCatalogs, downloadRelease, fetchCatalog, installRelease, latestRelease, pickRelease, replaceDirectory};
+module.exports = {CATALOG_FILE, CHECK_MAX_AGE_MS, ManifestError, UpdateError, catalogUpdates, checkAll, cleanCatalogEntry, mergeCatalogs, downloadRelease, fetchCatalog, installRelease, latestRelease, pickRelease, replaceDirectory};

@@ -35,6 +35,7 @@ test('what an extension can reach comes from its manifest', () => {
 	assert.deepEqual(permissionsOf({renderer: ['a.js'], world: 'isolated'}), ['display']);
 	assert.deepEqual(permissionsOf({style: ['a.css'], world: 'isolated'}), ['display']);
 	assert.deepEqual(permissionsOf({main: 'main.cjs', world: 'isolated'}), ['computer']);
+	assert.deepEqual(permissionsOf({diagnostics: 'd.cjs', renderer: ['a.js'], world: 'main'}), ['computer', 'app'], 'the doctor script runs it with Node.js');
 });
 
 test('the reviewed version runs', () => {

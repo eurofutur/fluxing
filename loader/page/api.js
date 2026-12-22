@@ -19,6 +19,7 @@ const say = (fr, en) => (/^fr\b/i.test(language()) ? fr : en);
 // key says who asks: the main process gave it to this extension alone.
 
 let lastSeq = 0;
+let accountsChanged = null;
 const waiting = new Map();
 
 function request(name, args) {
@@ -35,6 +36,12 @@ function request(name, args) {
 }
 
 function reply(seq, result) {
+	// Not an answer: something that changed in the main process.
+	if (seq === 0) {
+		if (result?.event === 'accounts') accountsChanged?.(result.value);
+		return;
+	}
+
 	const entry = waiting.get(seq);
 	if (!entry) return;
 
@@ -201,6 +208,27 @@ return {
 	skipRisky: Boolean(boot.skipRisky),
 
 	request,
+
+	/** The extension's own settings: one JSON file in the Fluxer profile. read() gives null when there is none yet. */
+	settings: {
+		read: () => request('fluxing:settings.read'),
+		write: (value) => request('fluxing:settings.write', value),
+	},
+
+	/** One line in the Fluxing log. No account data in it. */
+	log: (text) => request('fluxing:log', String(text)).catch(() => {}),
+
+	/**
+	 * The signed-in accounts, from the app's local cache (read-only, no token):
+	 * {accounts: [{accountKey, user, guilds, dms, friends, requests, …}], error}.
+	 * Only with "world": "main". onChange(fn) works after a first read().
+	 */
+	accounts: {
+		read: () => request('fluxing:accounts.read'),
+		onChange: (fn) => {
+			accountsChanged = fn;
+		},
+	},
 
 	/** Marks the start and the end of a step that could stop the app start. */
 	risky: (phase) => send(`${RISKY_PREFIX}${phase === 'start' ? 'start' : 'done'}:${boot.id}:${boot.key}`),

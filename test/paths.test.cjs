@@ -35,7 +35,8 @@ test('the loader manifest lists every loader file and names the current shim', (
 		.readdirSync(dir, {recursive: true, withFileTypes: true})
 		.filter((entry) => entry.isFile())
 		.map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
-		.filter((name) => name !== 'manifest.json')
+		// catalog.json is not shipped: Fluxing 1.2 fetches it from GitHub.
+		.filter((name) => name !== 'manifest.json' && name !== 'catalog.json')
 		.sort();
 	assert.deepStrictEqual([...manifest.files].sort(), onDisk);
 	assert.ok(fs.readFileSync(path.join(__dirname, '..', 'shim', 'index.js'), 'utf8').includes(`'${manifest.shim}'`));

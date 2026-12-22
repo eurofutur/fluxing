@@ -7,13 +7,14 @@ const {digestDir} = require('./digest.cjs');
 
 /**
  * What an extension can reach, from its manifest alone:
- *   computer  it has a main-process part: full Node.js, the whole computer
+ *   computer  it has a main-process part, or a diagnostic that the doctor script
+ *             runs: full Node.js, the whole computer
  *   app       its page part runs in the app's own world: accounts, app functions
  *   display   its page part runs in an isolated world: what the app shows
  */
 function permissionsOf(manifest) {
 	const list = [];
-	if (manifest.main) list.push('computer');
+	if (manifest.main || manifest.diagnostics) list.push('computer');
 	// Without a "world" (before Fluxing 1.2) the page part ran in the app's world.
 	if (manifest.renderer) list.push(manifest.world === 'isolated' ? 'display' : 'app');
 	else if (manifest.style) list.push('display');

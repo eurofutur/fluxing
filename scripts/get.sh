@@ -3,7 +3,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/eurofutur/fluxing/main/scripts/get.sh | bash -s -- fluxer-multiguild
 #
-# Arguments: extension ids from the catalog (loader/catalog.json), or GitHub
+# Arguments: extension ids from the catalog (loader/catalog-2.json), or GitHub
 # repositories as owner/name. Each one is cloned (with Fluxing as a submodule)
 # into ~/.local/share/fluxing/src/<name> and its install script is run; run the
 # same line again to update. Without an argument, Fluxing alone is installed,
@@ -52,7 +52,7 @@ done
 
 # The catalog, flattened: one {…} per line. Entries are flat objects.
 catalog() {
-	curl -fsSL "https://raw.githubusercontent.com/$CATALOG_REPO/$CATALOG_REF/loader/catalog.json" | tr -d '\n\t ' | grep -o '{[^{}]*}'
+	curl -fsSL "https://raw.githubusercontent.com/$CATALOG_REPO/$CATALOG_REF/loader/catalog-2.json" | tr -d '\n\t ' | grep -o '{[^{}]*}'
 }
 
 # One field of the catalog entry of an id ("" when there is none).

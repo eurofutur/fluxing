@@ -129,7 +129,7 @@ test('the fetched catalog keeps only entries that name a repository and a review
 		return new Response(body, {status: 200});
 	};
 	const entries = await fetchCatalog('eurofutur/fluxing', fetchImpl);
-	assert.deepEqual(urls, ['https://raw.githubusercontent.com/eurofutur/fluxing/main/loader/catalog.json']);
+	assert.deepEqual(urls, ['https://raw.githubusercontent.com/eurofutur/fluxing/main/loader/catalog-2.json']);
 	assert.deepEqual(entries, [{id: 'demo', name: 'Demo', description: 'A demo.', repo: 'someone/demo', version: '1.2.0', sha256, permissions: ['computer', 'display']}]);
 	await assert.rejects(fetchCatalog('eurofutur/fluxing', async () => new Response('{}', {status: 200})), UpdateError);
 	await assert.rejects(fetchCatalog('eurofutur/fluxing', async () => new Response('', {status: 500})), UpdateError);
@@ -178,4 +178,19 @@ test('the catalog says which version an extension updates to; the higher of two 
 	const updates = catalogUpdates([{id: 'demo', version: '1.2.0'}, {id: 'unknown', version: '1.0.0'}], [entry('1.3.0')]);
 	assert.deepEqual(updates, {demo: {latest: '1.3.0', tag: 'v1.3.0', url: 'https://github.com/someone/demo/releases/tag/v1.3.0', newer: true}});
 	assert.equal(catalogUpdates([{id: 'demo', version: '1.3.0'}], [entry('1.3.0')]).demo.newer, false);
+});
+
+test('the bundled catalog is valid, every entry has its icon, and the one of 1.2 stays readable', () => {
+	const fs = require('node:fs');
+	const path = require('node:path');
+	const {CATALOG_FILE, cleanCatalogEntry} = require('../loader/update/update.cjs');
+	const loader = path.join(__dirname, '..', 'loader');
+	const manifest = JSON.parse(fs.readFileSync(path.join(loader, 'manifest.json'), 'utf8'));
+
+	for (const file of [CATALOG_FILE, 'catalog.json']) {
+		const entries = JSON.parse(fs.readFileSync(path.join(loader, file), 'utf8'));
+		assert.ok(entries.length > 0 && entries.every((entry) => cleanCatalogEntry(entry)), file);
+		for (const entry of entries) assert.ok(manifest.files.includes(`icons/${entry.id}.svg`), `icon of ${entry.id}`);
+	}
+	for (const file of manifest.files) assert.ok(fs.existsSync(path.join(loader, file)), file);
 });
