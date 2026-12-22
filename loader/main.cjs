@@ -166,7 +166,7 @@ function start({app, marker}) {
 	const state = {
 		disabled: Array.isArray(saved?.disabled) ? saved.disabled.filter((id) => typeof id === 'string') : [],
 		updateCache: saved?.updateCache && typeof saved.updateCache === 'object' && !Array.isArray(saved.updateCache) ? saved.updateCache : {},
-		// The catalog fetched with the "Fetch extensions" button: {fetchedAt, entries}.
+		// The catalog fetched with the "Fetch extensions and updates" button: {fetchedAt, entries}.
 		catalogCache: Array.isArray(saved?.catalogCache?.entries) ? {fetchedAt: Number(saved.catalogCache.fetchedAt) || 0, entries: saved.catalogCache.entries.map(update.cleanCatalogEntry).filter(Boolean)} : null,
 	};
 
@@ -444,12 +444,16 @@ function start({app, marker}) {
 
 			const entries = await update.fetchCatalog(loader.repo);
 			state.catalogCache = {fetchedAt: Date.now(), entries};
-			saveState();
 
-			// The catalog may name a newer reviewed version of an installed extension.
-			updates = {...updates, ...update.catalogUpdates(installedItems(), catalog())};
+			// The updates too: the catalog names those of the extensions, and Fluxing's
+			// own release is asked now, since a newer extension may need a newer Fluxing.
+			const own = await update.checkAll([{id: loader.id, repo: loader.repo, version: loader.version}], {cache: state.updateCache, force: true});
+			updates = {...updates, ...own, ...update.catalogUpdates(installedItems(), catalog())};
+			saveState();
+			for (const webContents of pages) pushUpdates(webContents);
 
 			log(`catalog fetched from ${loader.repo}: ${entries.length} extension(s)`);
+			if (!own[loader.id]) throw new Error('the catalog is up to date, but the latest release of Fluxing could not be checked');
 			return describe();
 		},
 

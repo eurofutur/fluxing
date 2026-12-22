@@ -64,13 +64,13 @@ When you remove fluxing, everything goes with it (settings, mods, ...)
 | [Multiguild](https://github.com/eurofutur/fluxer-multiguild) | All your signed-in accounts at once: guilds, direct messages, friends, and which account you are acting as. |
 | [MessageClickAction](https://github.com/eurofutur/fluxer-message-click-action) | Double click, triple click or Shift + click a message to edit, reply, delete, quote, copy, react, pin or open its thread. Each one configurable. |
 
-The Extensions page is the store: every extension in [`loader/catalog-2.json`](loader/catalog-2.json) shows up there with an *Install* button. Each extension's README has its own one-line install. The catalog ships with Fluxing; *Fetch extensions* on that page gets the current one from GitHub. Add yours in a pull request.
+The Extensions page is the store: every extension in [`loader/catalog-2.json`](loader/catalog-2.json) shows up there with an *Install* button. Each extension's README has its own one-line install. The catalog ships with Fluxing; *Fetch extensions and updates* on that page gets the current one from GitHub, and looks for updates of Fluxing and of your extensions. Add yours in a pull request.
 
 The catalog names one reviewed release of each extension, with a digest of its files. An extension that is not in the catalog, or whose files differ, does not run: its card says *Blocked* and why. Extensions made before Fluxing 1.2 are blocked until they are updated from the Extensions page. [Details](docs/internals.md#which-extensions-run).
 
 ## Network use
 
-Three requests to GitHub, nothing else: at most once a day, a release check for Fluxing and the catalog for the extensions; a download **only when you click Install or Update**. [Details](docs/internals.md#privacy-and-safety).
+Three requests to GitHub, nothing else: at most once a day, or when you ask, a release check for Fluxing and the catalog for the extensions; a download **only when you click Install or Update**. [Details](docs/internals.md#privacy-and-safety).
 
 ## For developers
 
