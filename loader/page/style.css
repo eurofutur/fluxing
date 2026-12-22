@@ -186,7 +186,7 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 	height: 1.25rem;
 }
 /* A turned-off extension: the card is dimmed, its switch stays clear. */
-.fluxing-card[data-kind='off'] > :not(.fluxing-card-head, .fluxing-permissions),
+.fluxing-card[data-kind='off'] > :not(.fluxing-card-head, .fluxing-card-foot),
 .fluxing-card[data-kind='off'] > .fluxing-card-head > :not(.fluxing-card-tools) {
 	opacity: 0.45;
 }
@@ -529,20 +529,19 @@ html[data-fluxing-page] [data-settings-sidebar-item][aria-selected='true']:not(.
 	font-size: 0.875rem;
 	font-weight: 500;
 }
+/* What the extension can reach at the left, the button at the right. */
 .fluxing-card-foot {
-	display: flex;
-	gap: 0.5rem;
-}
-/* What the extension can reach at the left, the Update button at the right. */
-.fluxing-card-foot-update {
 	position: relative;
+	display: flex;
 	align-items: center;
+	gap: 0.5rem;
+	min-height: 1.875rem;
 }
 /* The tooltip is placed from the whole foot: it keeps the width of the card. */
-.fluxing-card-foot-update > .fluxing-permissions {
+.fluxing-card-foot > .fluxing-permissions {
 	position: static;
 }
-.fluxing-card-foot-update > .fluxing-button {
+.fluxing-card-foot > .fluxing-button {
 	min-height: 1.875rem;
 	margin-inline-start: auto;
 	padding: 0 0.75rem;

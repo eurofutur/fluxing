@@ -62,7 +62,10 @@ const BLOCKED_TEXT = {
 	permissions: () => say('elle demande autre chose que ce que dit le catalogue', 'it reaches something else than the catalog says'),
 };
 
-const blockedText = (item) => (BLOCKED_TEXT[item.blocked] ?? (() => String(item.blocked)))();
+/** Only an older version than the reviewed one: an update is all it needs. */
+const needsUpdate = (item) => item.blocked === 'version' && Boolean(updates[item.id]?.newer);
+
+const blockedText = (item) => (needsUpdate(item) ? say('mise à jour nécessaire', 'update needed') : (BLOCKED_TEXT[item.blocked] ?? (() => String(item.blocked)))());
 
 /** What an extension can reach: one icon each, with the full text on hover or keyboard focus. */
 function permissionIcons(item) {
@@ -222,35 +225,32 @@ function card(item) {
 	node.append(head, el('p', 'fluxing-card-description', item.description || ''));
 
 	// Once the reviewed version is installed, the button says what is left to do: restart.
-	if (item.blocked && !item.pending) node.append(ui.note(say(`Bloquée : ${blockedText(item)}.`, `Blocked: ${blockedText(item)}.`), 'error'));
-
-	// Foot: the Install button of an extension from the catalog, under what it can
-	// reach; the way out of a blocked one, when the catalog has a reviewed version;
-	// or the Update button, for Fluxing too, at the right of what the extension can reach.
-	const update = updates[item.id];
-
-	const icons = item.system ? null : permissionIcons(item);
-	const canUpdate = !item.available && !item.blocked && update?.newer;
-
-	if (icons && !canUpdate) node.append(icons);
-
-	if (item.available) {
-		const foot = el('div', 'fluxing-card-foot');
-
-		foot.append(installButton(item, status, say('Installer', 'Install'), say('Installation…', 'Installing…')));
-		node.append(foot);
-	} else if (item.blocked && update) {
-		const foot = el('div', 'fluxing-card-foot');
-
-		foot.append(installButton(item, status, say(`Installer la version relue v${update.latest}`, `Install the reviewed version v${update.latest}`), say('Téléchargement…', 'Downloading…')));
-		node.append(foot);
-	} else if (canUpdate) {
-		const foot = el('div', 'fluxing-card-foot fluxing-card-foot-update');
-
-		if (icons) foot.append(icons);
-		foot.append(installButton(item, status, say(`Mettre à jour ${update.latest}`, `Update ${update.latest}`), say('Téléchargement…', 'Downloading…')));
-		node.append(foot);
+	if (item.blocked && !item.pending) {
+		const text = needsUpdate(item) ? say('Bloquée, mise à jour nécessaire.', 'Blocked, update needed.') : say(`Bloquée : ${blockedText(item)}.`, `Blocked: ${blockedText(item)}.`);
+		node.append(ui.note(text, 'error'));
 	}
+
+	// Foot: what the extension can reach at the left; at the right, on the same
+	// line, the one button that the card needs, if any. Its text stays short to fit
+	// there: the version is in its tooltip and on the detail page.
+	const update = updates[item.id];
+	const foot = el('div', 'fluxing-card-foot');
+
+	if (!item.system) foot.append(permissionIcons(item));
+
+	let idle = null;
+	if (item.available) idle = say('Installer', 'Install');
+	else if (update?.newer) idle = say('Mettre à jour', 'Update');
+	// Blocked, and not older than the reviewed version: that one is put back.
+	else if (item.blocked && update) idle = say('Réinstaller', 'Reinstall');
+
+	if (idle) {
+		const button = installButton(item, status, idle, item.available ? say('Installation…', 'Installing…') : say('Téléchargement…', 'Downloading…'));
+		button.title = `v${item.available ? item.catalogVersion : update.latest}`;
+		foot.append(button);
+	}
+
+	if (foot.childElementCount > 0) node.append(foot);
 
 	// Why the last request failed (an install, an update), next to its button.
 	const message = view.messages.get(item.id);
