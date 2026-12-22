@@ -82,7 +82,7 @@ For a one-off tweak on your own machine, this is more than you need. For somethi
 
 ## The extension store
 
-The *Extensions* page is the store: every extension in [`loader/catalog-2.json`](../loader/catalog-2.json) appears as a card with *Install*. The catalog ships with Fluxing and is fetched again with the daily update check, or right away when users click *Fetch extensions*. The one-line install reads the same catalog (from GitHub).
+The *Extensions* page is the store: every extension in [`loader/catalog-2.json`](../loader/catalog-2.json) appears as a card with *Install*. The catalog ships with Fluxing and is fetched again with the daily update check, or right away when users click *Fetch extensions and updates*. The one-line install reads the same catalog (from GitHub).
 
 An entry names one reviewed release, not a repository:
 

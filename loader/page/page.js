@@ -225,7 +225,8 @@ function card(item) {
 	if (item.blocked && !item.pending) node.append(ui.note(say(`Bloquée : ${blockedText(item)}.`, `Blocked: ${blockedText(item)}.`), 'error'));
 
 	// Foot: the Install button of an extension from the catalog, under what it can
-	// reach; or the way out of a blocked one, when the catalog has a reviewed version.
+	// reach; the way out of a blocked one, when the catalog has a reviewed version;
+	// or the Update button, for Fluxing too.
 	const update = updates[item.id];
 
 	if (!item.system) node.append(permissionIcons(item));
@@ -240,7 +241,16 @@ function card(item) {
 
 		foot.append(installButton(item, status, say(`Installer la version relue v${update.latest}`, `Install the reviewed version v${update.latest}`), say('Téléchargement…', 'Downloading…')));
 		node.append(foot);
+	} else if (update?.newer) {
+		const foot = el('div', 'fluxing-card-foot');
+
+		foot.append(installButton(item, status, say(`Mettre à jour vers v${update.latest}`, `Update to v${update.latest}`), say('Téléchargement…', 'Downloading…')));
+		node.append(foot);
 	}
+
+	// Why the last request failed (an install, an update), next to its button.
+	const message = view.messages.get(item.id);
+	if (message) node.append(ui.note(message.text, message.kind));
 
 	node.addEventListener('click', open);
 	node.addEventListener('keydown', (event) => {
@@ -407,7 +417,7 @@ function storeTools() {
 	const box = el('div', 'fluxing-store-tools');
 
 	const busy = view.busy.get('catalog') === 'fetchCatalog';
-	box.append(ui.button(busy ? say('Recherche…', 'Fetching…') : say('Chercher les extensions', 'Fetch extensions'), () => act('catalog', 'fetchCatalog', {}), {disabled: busy}));
+	box.append(ui.button(busy ? say('Recherche…', 'Fetching…') : say('Chercher les extensions et mises à jour', 'Fetch extensions and updates'), () => act('catalog', 'fetchCatalog', {}), {disabled: busy}));
 
 	const at = view.state?.catalogFetchedAt;
 	const text = el('span', 'fluxing-store-note');
@@ -417,9 +427,15 @@ function storeTools() {
 		text.textContent = message.text;
 		text.dataset.kind = message.kind;
 	} else if (at) {
-		text.textContent = say(`Catalogue de GitHub du ${new Date(at).toLocaleString()}.`, `Catalog from GitHub, ${new Date(at).toLocaleString()}.`);
+		const count = items().filter((item) => !item.pending && updates[item.id]?.newer).length;
+		const date = new Date(at).toLocaleString();
+
+		text.textContent = say(`Catalogue de GitHub du ${date}.`, `Catalog from GitHub, ${date}.`);
+		if (count > 0) text.textContent += say(` ${count} mise${count > 1 ? 's' : ''} à jour disponible${count > 1 ? 's' : ''}.`, ` ${count} update${count > 1 ? 's' : ''} available.`);
+		// Said only once Fluxing's own release is known too.
+		else if (updates[boot.loader.id]) text.textContent += say(' Aucune mise à jour à installer.', ' No update to install.');
 	} else {
-		text.textContent = say('Le catalogue vient avec Fluxing ; ce bouton va chercher la liste du jour sur GitHub (un seul appel, sur votre clic).', 'The catalog ships with Fluxing; this button fetches the current list from GitHub (one request, on your click).');
+		text.textContent = say('Le catalogue vient avec Fluxing ; ce bouton va chercher sur GitHub la liste du jour et les mises à jour (deux appels, sur votre clic).', 'The catalog ships with Fluxing; this button fetches the current list and the updates from GitHub (two requests, on your click).');
 	}
 
 	box.append(text);
