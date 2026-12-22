@@ -4,8 +4,8 @@
 		"name": "Multiguild",
 		"description": "All your signed-in accounts at once: guilds, direct messages, friend requests.",
 		"repo": "eurofutur/fluxer-multiguild",
-		"version": "1.5.0",
-		"sha256": "9edebffccba4c14344947a27b0ef5a7f4f79b4da61895f58e45b682d5f976cdb",
+		"version": "1.6.0",
+		"sha256": "f964e9318b09079d2275b5c4a468200c6c2dbc05b6177f31b8f1854bbcced3c7",
 		"permissions": ["app"]
 	},
 	{
